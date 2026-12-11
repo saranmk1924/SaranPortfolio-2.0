@@ -4,6 +4,9 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../domain/contact_repository.dart';
+import '../../../shared/widgets/turnstile_stub.dart'
+    if (dart.library.js_interop) '../../../shared/widgets/turnstile_web.dart'
+    as turnstile;
 
 class WorkerContactRepository implements ContactRepository {
   const WorkerContactRepository(
@@ -24,6 +27,7 @@ class WorkerContactRepository implements ContactRepository {
       throw const ContactFailure('Email sending is not configured.');
     }
     final client = createClient();
+    final turnstileToken = turnstile.getTurnstileToken();
     try {
       final response = await client
           .post(
@@ -35,6 +39,8 @@ class WorkerContactRepository implements ContactRepository {
               'subject': message.subject,
               'message': message.message,
               'key': key,
+              if (turnstileToken != null && turnstileToken.isNotEmpty)
+                'cf-turnstile-response': turnstileToken,
             }),
           )
           .timeout(const Duration(seconds: 14));

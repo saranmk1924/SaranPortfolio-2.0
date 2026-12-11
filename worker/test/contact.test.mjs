@@ -23,7 +23,7 @@ function request(payload = input, headers = {}) {
 
 test("validates a contact submission and only acknowledges provider acceptance", async () => {
   const response = await handle(request(), env, undefined, async ({contact}) => {
-    assert.deepEqual(contact, input);
+    assert.deepEqual(contact, { ...input, turnstileToken: null });
     return "accepted";
   });
   assert.equal(response.status, 202);

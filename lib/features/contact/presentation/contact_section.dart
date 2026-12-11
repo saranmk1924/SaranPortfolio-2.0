@@ -4,11 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/di/dependencies.dart';
 import '../../../core/widgets/hover_lift.dart';
 import '../../../core/widgets/viewport_reveals.dart';
-import '../../../shared/content/portfolio_content.dart';
 import '../domain/contact_repository.dart';
 import 'contact_bloc.dart';
 import 'contact_form.dart';
-import '../../../shared/widgets/external_link.dart';
 import '../../../shared/widgets/section_frame.dart';
 
 class ContactSection extends StatelessWidget {
@@ -18,7 +16,6 @@ class ContactSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final configured = dependencies<ContactRepository>().isConfigured;
-    const publicEmail = String.fromEnvironment('CONTACT_PUBLIC_EMAIL');
     final form = BlocProvider(
       create: (_) => dependencies<ContactBloc>(),
       child: const RevealOnEntry(
@@ -45,17 +42,6 @@ class ContactSection extends StatelessWidget {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            if (ContactLimits.validate(
-                  publicEmail,
-                  ContactLimits.email,
-                  email: true,
-                ) ==
-                null)
-              ExternalLink(
-                label: publicEmail,
-                url: Uri(scheme: 'mailto', path: publicEmail).toString(),
-              ),
-            ExternalLink(label: 'GitHub', url: portfolioIdentity.githubUrl),
           ],
         ),
       ),

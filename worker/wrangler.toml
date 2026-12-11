@@ -5,7 +5,7 @@ compatibility_date = "2026-12-01"
 [vars]
 CONTACT_PROVIDER = "formspree"
 FORMSPREE_ENDPOINT = "https://formspree.io/f/mljnjdqj"
-ALLOWED_ORIGINS = "http://localhost:8767,http://127.0.0.1:8767,http://localhost:8772,http://127.0.0.1:8772"
+ALLOWED_ORIGINS = "http://localhost:8767,http://127.0.0.1:8767,http://localhost:8772,http://127.0.0.1:8772,https://saranportfolio1924.web.app,https://saranportfolio1924.firebaseapp.com"
 # Configure a Gemini model available to your server-side API project.
 GEMINI_MODEL = ""
 

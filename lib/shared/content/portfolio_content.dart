@@ -6,6 +6,14 @@ const PortfolioIdentity portfolioIdentity = (
   githubUrl: 'https://github.com/saranmk1924',
 );
 
+typedef PortfolioContact = ({String email, String? phone, String? linkedinUrl});
+
+const PortfolioContact portfolioContact = (
+  email: 'mksaran0@gmail.com',
+  phone: '9840795810',
+  linkedinUrl: 'https://www.linkedin.com/in/saran-m-k-163069228/',
+);
+
 const portfolioIntroduction =
     'I build Flutter applications in Dart, with a focus on BLoC, REST API integration, and architecture for complex workflows.';
 

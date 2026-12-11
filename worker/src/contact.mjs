@@ -23,7 +23,10 @@ export function validateContact(input) {
   }
   if (!emailPattern.test(result.email) ||
       typeof input.key !== "string" || !keyPattern.test(input.key)) return null;
-  return { ...result, key: input.key };
+  const turnstileToken = input["cf-turnstile-response"];
+  if (turnstileToken !== undefined &&
+      (typeof turnstileToken !== "string" || turnstileToken.length > 2048)) return null;
+  return { ...result, key: input.key, turnstileToken: turnstileToken ?? null };
 }
 
 export async function sendWithResend({ env, contact }) {
@@ -102,6 +105,9 @@ export async function sendWithFormspree({ env, contact }) {
         subject: `Portfolio: ${contact.subject}`,
         message: contact.message,
         submission_id: contact.key,
+        ...(contact.turnstileToken
+          ? { "cf-turnstile-response": contact.turnstileToken }
+          : {}),
       }),
     });
   } catch {

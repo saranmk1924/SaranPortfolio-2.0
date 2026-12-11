@@ -50,3 +50,6 @@ app.*.map.json
 # Local Cloudflare Worker credentials and state
 worker/.dev.vars*
 worker/.wrangler/
+
+# Local Firebase Hosting cache
+.firebase/

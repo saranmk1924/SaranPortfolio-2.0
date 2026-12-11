@@ -10,6 +10,7 @@ import '../../../core/widgets/viewport_reveals.dart';
 import '../../assistant/presentation/assistant_dialog.dart';
 import '../../about/presentation/about_section.dart';
 import '../../contact/presentation/contact_section.dart';
+import '../../contact/presentation/portfolio_footer.dart';
 import '../../experience/presentation/experience_section.dart';
 import '../../projects/presentation/projects_section.dart';
 import '../../skills/presentation/skills_section.dart';
@@ -79,6 +80,7 @@ class _FoundationPageState extends State<FoundationPage> {
                             key: _sections[entry.key],
                             child: entry.value,
                           ),
+                        const PortfolioFooter(),
                       ],
                     ),
                   ),

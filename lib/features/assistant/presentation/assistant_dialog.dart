@@ -428,11 +428,25 @@ class _TranscriptTurn extends StatelessWidget {
           if (sources.isNotEmpty)
             Wrap(
               children: [
-                if (sources.contains('contact'))
+                if (sources.contains('contact')) ...[
+                  ExternalLink(
+                    label: portfolioContact.email,
+                    copyText: portfolioContact.email,
+                    icon: Icons.email_outlined,
+                  ),
+                  if (portfolioContact.phone case final phone?)
+                    ExternalLink(
+                      label: phone,
+                      copyText: phone,
+                      icon: Icons.phone_outlined,
+                    ),
                   ExternalLink(
                     label: 'GitHub',
                     url: portfolioIdentity.githubUrl,
                   ),
+                  if (portfolioContact.linkedinUrl case final linkedinUrl?)
+                    ExternalLink(label: 'LinkedIn', url: linkedinUrl),
+                ],
                 for (final project in personalProjects)
                   if (sources.contains(project.slug) ||
                       sources.contains('work'))

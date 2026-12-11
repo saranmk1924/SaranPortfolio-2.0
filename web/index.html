@@ -20,17 +20,9 @@
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Flutter development portfolio of Saran M K.">
 
-  <!--
-    Uncomment the tag below to lay the app out underneath the parts of the
-    screen that the device obstructs, such as a display cutout, the rounded
-    corners of the screen, or a home indicator.
-
-    Without it, the browser keeps the app clear of them, and `SafeArea` and
-    `MediaQuery.paddingOf` report no padding. With it, the app covers the whole
-    screen, and it is up to the app to keep its own content out of the way,
-    which is what `SafeArea` is for.
-  -->
-  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
+  <!-- Makes the intro screen lay out at the real device width on mobile,
+       instead of a ~980px virtual width that is scaled down. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -39,7 +31,7 @@
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
+  <link rel="icon" type="image/png" sizes="48x48" href="assistant-favicon.png"/>
 
   <title>Saran M K</title>
   <link rel="manifest" href="manifest.json">
@@ -63,7 +55,10 @@
     #portfolio-intro { position: fixed; inset: 0; z-index: 9999;
       display: grid; place-content: center; text-align: center; gap: 18px;
       background: #0a1726; color: #edf8ff; font: 500 20px system-ui, sans-serif;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
       transition: opacity 260ms ease, visibility 260ms; }
+    #portfolio-intro #intro-status { font-size: 20px; line-height: 1.3; }
     #portfolio-intro .signal { width: min(240px, 65vw); height: 6px;
       margin: 0 auto; overflow: hidden; border-radius: 6px;
       background: #193347; position: relative; }
@@ -85,7 +80,7 @@
     <div class="signal" aria-hidden="true"></div>
     <div id="intro-status">Finding a developer…</div>
   </div>
-  <noscript>This portfolio needs JavaScript. Contact: saranmk8@gmail.com.</noscript>
+  <noscript>This portfolio needs JavaScript. Contact: mksaran0@gmail.com.</noscript>
   <script>
     window.addEventListener('flutter-first-frame', () => {
       const intro = document.getElementById('portfolio-intro');
@@ -97,6 +92,26 @@
       }, reduced ? 0 : 220);
     }, { once: true });
   </script>
+  <div id="turnstile-widget" aria-hidden="true"></div>
+  <script>
+    window.portfolioTurnstileToken = '';
+    window.getPortfolioTurnstileToken = function () {
+      return window.portfolioTurnstileToken || null;
+    };
+    window.portfolioTurnstileWidgetId = null;
+    window.onPortfolioTurnstileLoad = function () {
+      if (!window.turnstile || window.portfolioTurnstileWidgetId !== null) return;
+      window.portfolioTurnstileWidgetId = window.turnstile.render('#turnstile-widget', {
+        sitekey: '0x4AAAAAAGqnPJzYaWNctjHs',
+        size: 'invisible',
+        appearance: 'interaction-only',
+        callback: function (token) { window.portfolioTurnstileToken = token; },
+        'expired-callback': function () { window.portfolioTurnstileToken = ''; },
+        'error-callback': function () { window.portfolioTurnstileToken = ''; }
+      });
+    };
+  </script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onPortfolioTurnstileLoad&render=explicit" async defer></script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

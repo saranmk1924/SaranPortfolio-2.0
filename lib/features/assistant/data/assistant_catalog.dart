@@ -61,7 +61,8 @@ final assistantEvidence = <Evidence>[
     id: 'contact',
     title: 'Contact',
     facts: [
-      'Use the portfolio contact form when it is enabled. The contact section also links to GitHub.',
+      'You can use the portfolio contact form when it is available. If it is unavailable or its monthly allowance is exhausted, the footer offers direct contact options.',
+      'The footer lets visitors copy ${portfolioContact.email}${portfolioContact.phone == null ? '' : ' or ${portfolioContact.phone}'}. It also links to Saran’s GitHub${portfolioContact.linkedinUrl == null ? '' : ' and LinkedIn'} profiles.',
     ],
   ),
   for (final project in personalProjects)

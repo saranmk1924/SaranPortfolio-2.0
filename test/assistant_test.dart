@@ -11,6 +11,16 @@ import 'package:saran_portfolio/features/assistant/presentation/assistant_bloc.d
 import 'package:saran_portfolio/portfolio_app.dart';
 
 void main() {
+  test('curated contact answer follows the current public footer', () async {
+    final parts = await const CuratedAssistantRepository()
+        .answer('How can I contact Saran?', const [])
+        .toList();
+    expect(parts, hasLength(1));
+    expect(parts.single.text, contains('mksaran0@gmail.com'));
+    expect(parts.single.text, contains('9840795810'));
+    expect(parts.single.text, contains('LinkedIn'));
+  });
+
   test('accepts a validated stream only with a completion marker', () async {
     const headers = {'content-type': 'text/event-stream'};
     const part =
