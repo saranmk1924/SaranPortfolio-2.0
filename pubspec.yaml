@@ -1,0 +1,34 @@
+name: saran_portfolio
+description: Saran M K's Flutter developer portfolio.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
+  material_ui: ^1.13.0
+  flutter_bloc: ^9.1.2
+  get_it: ^9.3.0
+  go_router: ^18.1.5
+  url_launcher: ^6.3.3
+  http: ^1.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/saran_profile.jpeg
+    - assets/agent_logo_button.png
+    - assets/technology/flutter.png
+    - assets/technology/firebase.png
+    - assets/technology/cloudflare.png
+    - assets/technology/java.png

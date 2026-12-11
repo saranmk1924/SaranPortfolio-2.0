@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Flutter development portfolio of Saran M K.">
+
+  <!--
+    Uncomment the tag below to lay the app out underneath the parts of the
+    screen that the device obstructs, such as a display cutout, the rounded
+    corners of the screen, or a home indicator.
+
+    Without it, the browser keeps the app clear of them, and `SafeArea` and
+    `MediaQuery.paddingOf` report no padding. With it, the app covers the whole
+    screen, and it is up to the app to keep its own content out of the way,
+    which is what `SafeArea` is for.
+  -->
+  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Saran M K">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Saran M K</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    @media (any-pointer: fine) {
+      /* Override engine pointer styles, but preserve the text editing I-beam. */
+      html, body, flutter-view, flutter-view * {
+        cursor: url("glacier_pointer.png") 3 2, default !important;
+      }
+    }
+    @media (any-pointer: fine) {
+      flutter-view[style*="cursor: text"], flutter-view [style*="cursor: text"], input, textarea, [contenteditable="true"] { cursor: text !important; }
+      flutter-view[style*="cursor: not-allowed"] { cursor: not-allowed !important; }
+    }
+    * { scrollbar-color: #5aa8c4 transparent; scrollbar-width: thin; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #5aa8c4; border-radius: 8px; }
+    ::-webkit-scrollbar-thumb:hover { background: #82d6ee; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    html, body { margin: 0; background: #0a1726; }
+    #portfolio-intro { position: fixed; inset: 0; z-index: 9999;
+      display: grid; place-content: center; text-align: center; gap: 18px;
+      background: #0a1726; color: #edf8ff; font: 500 20px system-ui, sans-serif;
+      transition: opacity 260ms ease, visibility 260ms; }
+    #portfolio-intro .signal { width: min(240px, 65vw); height: 6px;
+      margin: 0 auto; overflow: hidden; border-radius: 6px;
+      background: #193347; position: relative; }
+    #portfolio-intro .signal::after { content: ''; position: absolute;
+      inset: 0; width: 42%; border-radius: inherit;
+      background: linear-gradient(90deg, #247e9f, #a7efff, #55c6e3);
+      box-shadow: 0 0 14px #55c6e370;
+      animation: finding 1.7s cubic-bezier(.65,0,.35,1) infinite alternate; }
+    #portfolio-intro.ready { opacity: 0; visibility: hidden; pointer-events: none; }
+    @keyframes finding { from { transform: translateX(-100%); } to { transform: translateX(240%); } }
+    @media (prefers-reduced-motion: reduce) {
+      #portfolio-intro { transition: none; }
+      #portfolio-intro .signal::after { animation: none; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div id="portfolio-intro" role="status" aria-live="polite">
+    <div class="signal" aria-hidden="true"></div>
+    <div id="intro-status">Finding a developer…</div>
+  </div>
+  <noscript>This portfolio needs JavaScript. Contact: saranmk8@gmail.com.</noscript>
+  <script>
+    window.addEventListener('flutter-first-frame', () => {
+      const intro = document.getElementById('portfolio-intro');
+      document.getElementById('intro-status').textContent = 'Match found';
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setTimeout(() => {
+        intro.classList.add('ready');
+        setTimeout(() => intro.remove(), reduced ? 0 : 280);
+      }, reduced ? 0 : 220);
+    }, { once: true });
+  </script>
+  <!--
+    You can customize the "flutter_bootstrap.js" script.
+    This is useful to provide a custom configuration to the Flutter loader
+    or to give the user feedback during the initialization process.
+
+    For more details:
+    * https://docs.flutter.dev/platform-integration/web/initialization
+  -->
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

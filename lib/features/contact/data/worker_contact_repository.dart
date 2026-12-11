@@ -1,0 +1,95 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../domain/contact_repository.dart';
+
+class WorkerContactRepository implements ContactRepository {
+  const WorkerContactRepository(
+    this.endpoint, {
+    this.createClient = http.Client.new,
+  });
+
+  final Uri? endpoint;
+  final http.Client Function() createClient;
+
+  @override
+  bool get isConfigured => endpoint != null;
+
+  @override
+  Future<void> send(ContactMessage message, String key) async {
+    final url = endpoint;
+    if (url == null) {
+      throw const ContactFailure('Email sending is not configured.');
+    }
+    final client = createClient();
+    try {
+      final response = await client
+          .post(
+            url,
+            headers: {'content-type': 'application/json'},
+            body: jsonEncode({
+              'name': message.name,
+              'email': message.email,
+              'subject': message.subject,
+              'message': message.message,
+              'key': key,
+            }),
+          )
+          .timeout(const Duration(seconds: 14));
+      if (response.statusCode == 429) {
+        throw const ContactFailure(
+          'Too many messages. Wait a moment and try again.',
+        );
+      }
+      if (response.statusCode == 409) {
+        throw const ContactFailure(
+          'The previous attempt is still being checked. Please retry shortly.',
+        );
+      }
+      if (response.statusCode == 503) {
+        String? code;
+        try {
+          final data = jsonDecode(response.body);
+          if (data is Map<String, dynamic> && data['code'] is String) {
+            code = data['code'] as String;
+          }
+        } on FormatException {
+          // Fall through to the generic failure for unexpected server content.
+        }
+        final detail = switch (code) {
+          'email_delivery_unknown' => 'Delivery could not be confirmed. Check your inbox before retrying to avoid a duplicate message.',
+          'email_capacity' => 'The email service has reached a sending limit. Please try again later.',
+          'email_form_setup' => 'The contact service is not ready. The portfolio owner needs to check the Formspree form verification and settings.',
+          'email_test_recipient' => 'The test sender can only deliver to the email used for the Resend account. Check the recipient setting.',
+          'email_sender_unverified' => 'The sender domain is not verified. Check the sender setting in Resend.',
+          'email_credentials' => 'The email service credentials were rejected. Check the server API key.',
+          'email_not_configured' => 'The server email configuration is incomplete. Check the selected provider settings.',
+          'email_provider_connection' => 'The server could not connect to the email provider. Check the Worker terminal for a connection failure.',
+          'email_provider_timeout' =>
+            'The email provider timed out. Retry the same message shortly.',
+          'email_provider_rejected' => 'The email provider rejected this message. Please try again later or contact the portfolio owner.',
+          'email_unavailable' => 'The email service failed before acceptance. Check the Worker terminal for contact_delivery_failed.',
+          _ => null,
+        };
+        if (detail != null) throw ContactFailure(detail);
+      }
+      if (response.statusCode != 202) {
+        throw const ContactFailure(
+          'Could not confirm delivery. Your message is still here; you can retry.',
+        );
+      }
+    } on TimeoutException {
+      throw const ContactFailure(
+        'Delivery could not be confirmed. Check your inbox before retrying to avoid a duplicate message.',
+      );
+    } on http.ClientException {
+      throw const ContactFailure(
+        'Connection interrupted. Delivery is unconfirmed; check before retrying to avoid a duplicate.',
+      );
+    } finally {
+      client.close();
+    }
+  }
+}

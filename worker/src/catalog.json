@@ -1,0 +1,120 @@
+{
+  "evidence": [
+    {
+      "id": "work",
+      "title": "Personal projects",
+      "facts": [
+        "Saran’s personal projects include Crypto Research App, Saran AI Assistant, Offline Notes App."
+      ]
+    },
+    {
+      "id": "experience",
+      "title": "Professional experience",
+      "facts": [
+        "Professional projects include RevoRacers, P3 Reporting Tool, RG Workspace, Endraw, AppStudio.",
+        "RevoRacers uses Flutter · BLoC. Tournament creation, fixture generation and scheduling, organizer and player workflows, team management, leaderboards, statistics, and localization.",
+        "P3 Reporting Tool uses Flutter · BLoC. A structured document and template editor with text, images, links, tables, and real-time arithmetic calculations.",
+        "RG Workspace uses Flutter · setState · REST APIs. Employee leave and permission workflows, task CRUD, and admin approvals and rejections.",
+        "Endraw uses Flutter. A Canva-inspired design platform with authentication and admin tools for managing templates and categories.",
+        "AppStudio uses Flutter · BLoC · Drift. Project and template creation, an Express Builder workflow, and offline persistence for complex UI state."
+      ]
+    },
+    {
+      "id": "bloc",
+      "title": "BLoC experience",
+      "facts": [
+        "Saran uses BLoC for state management in RevoRacers, P3 Reporting Tool, and AppStudio.",
+        "Crypto Research App, Saran AI Assistant, and Offline Notes App also use BLoC."
+      ]
+    },
+    {
+      "id": "backend",
+      "title": "Backend and APIs",
+      "facts": [
+        "The portfolio lists Firebase, REST APIs, the Gemini API, Cloudflare, and AWS.",
+        "Crypto Research App and Saran AI Assistant use a Cloudflare Workers proxy. Offline Notes App uses a MockAPI.io REST API."
+      ]
+    },
+    {
+      "id": "skills",
+      "title": "Technical skills",
+      "facts": [
+        "Saran’s portfolio documents Flutter and Dart work across professional and personal projects.",
+        "Cross-platform: Flutter.",
+        "State & storage: BLoC, Hive.",
+        "Backend & APIs: Firebase, REST APIs, Gemini API.",
+        "Cloud & tooling: Cloudflare, AWS, Git.",
+        "Languages & web: Dart, Java, HTML, CSS."
+      ]
+    },
+    {
+      "id": "contact",
+      "title": "Contact",
+      "facts": [
+        "Use the portfolio contact form when it is enabled. The contact section also links to GitHub."
+      ]
+    },
+    {
+      "id": "crypto-research-app",
+      "title": "Crypto Research App",
+      "facts": [
+        "Research live crypto markets, compare historical performance, and keep a local watchlist.",
+        "The stack includes Flutter, Dart, BLoC, Clean Architecture, CoinGecko, Workers, Hive, GetIt.",
+        "Live market data with search, sorting, filters, and pagination.",
+        "Coin detail views with charts, market statistics, and supply information.",
+        "Trending coins and local Hive watchlists.",
+        "A Cloudflare Workers proxy protects upstream API credentials and caches responses.",
+        "BLoC and Clean Architecture separate presentation from data access; GetIt wires dependencies."
+      ]
+    },
+    {
+      "id": "saran-ai-assistant",
+      "title": "Saran AI Assistant",
+      "facts": [
+        "An in-progress Gemini chat app with live streaming responses and saved on-device conversation history.",
+        "The stack includes Flutter, Dart, BLoC, Gemini API, SSE, Workers.",
+        "Streaming chat over SSE with conversation context and local history.",
+        "A Cloudflare Workers proxy keeps provider requests behind a backend boundary.",
+        "Planned, not implemented: Summarization and content generation. Document Q&A using retrieval-augmented generation (RAG), including chunking, embeddings, and vector search. MCP server integration. Vector database integration."
+      ]
+    },
+    {
+      "id": "offline-notes-app",
+      "title": "Offline Notes App",
+      "facts": [
+        "Create and edit notes offline, then reconcile changes with the server when connectivity returns.",
+        "The stack includes Flutter, BLoC, Hive, REST APIs, Clean Architecture.",
+        "Offline-first create, read, update, and delete operations.",
+        "Automatic and manual bidirectional synchronization.",
+        "Hive stores notes locally; a MockAPI.io REST API handles the remote side of synchronization.",
+        "Conflict resolution handles simultaneous changes on the device and server."
+      ]
+    }
+  ],
+  "suggestions": {
+    "What projects has Saran worked on?": [
+      "work",
+      "experience"
+    ],
+    "How is the Crypto Research App built?": [
+      "crypto-research-app"
+    ],
+    "What is his experience with BLoC?": [
+      "bloc"
+    ],
+    "Which backend technologies has he used?": [
+      "backend"
+    ],
+    "How does Offline Notes synchronize?": [
+      "offline-notes-app"
+    ],
+    "What Flutter skills can Saran bring to a role?": [
+      "skills",
+      "bloc"
+    ],
+    "How can I contact Saran?": [
+      "contact"
+    ]
+  },
+  "undocumented": "That information is not documented in this portfolio. You can ask about projects, technologies, or contact options."
+}

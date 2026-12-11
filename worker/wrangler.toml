@@ -1,0 +1,30 @@
+name = "saran-portfolio-assistant"
+main = "src/index.mjs"
+compatibility_date = "2026-12-01"
+
+[vars]
+CONTACT_PROVIDER = "formspree"
+FORMSPREE_ENDPOINT = "https://formspree.io/f/mljnjdqj"
+ALLOWED_ORIGINS = "http://localhost:8767,http://127.0.0.1:8767,http://localhost:8772,http://127.0.0.1:8772"
+# Configure a Gemini model available to your server-side API project.
+GEMINI_MODEL = ""
+
+[[ratelimits]]
+name = "ASSISTANT_LIMIT"
+namespace_id = "1001"
+simple = { limit = 8, period = 60 }
+
+[[ratelimits]]
+name = "ASSISTANT_BUDGET"
+namespace_id = "1002"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "CONTACT_LIMIT"
+namespace_id = "1003"
+simple = { limit = 4, period = 60 }
+
+[[ratelimits]]
+name = "CONTACT_BUDGET"
+namespace_id = "1004"
+simple = { limit = 20, period = 60 }
