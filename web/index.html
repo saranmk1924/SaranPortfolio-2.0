@@ -98,6 +98,13 @@
     window.getPortfolioTurnstileToken = function () {
       return window.portfolioTurnstileToken || null;
     };
+    window.refreshPortfolioTurnstile = function () {
+      window.portfolioTurnstileToken = '';
+      if (window.turnstile && window.portfolioTurnstileWidgetId !== null) {
+        window.turnstile.reset(window.portfolioTurnstileWidgetId);
+        window.turnstile.execute(window.portfolioTurnstileWidgetId);
+      }
+    };
     window.portfolioTurnstileWidgetId = null;
     window.onPortfolioTurnstileLoad = function () {
       if (!window.turnstile || window.portfolioTurnstileWidgetId !== null) return;

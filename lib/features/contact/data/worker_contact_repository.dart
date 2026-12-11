@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import '../domain/contact_repository.dart';
 import '../../../shared/widgets/turnstile_stub.dart'
@@ -27,7 +28,13 @@ class WorkerContactRepository implements ContactRepository {
       throw const ContactFailure('Email sending is not configured.');
     }
     final client = createClient();
-    final turnstileToken = turnstile.getTurnstileToken();
+    final turnstileToken = await turnstile.getTurnstileToken();
+    if (kIsWeb && (turnstileToken == null || turnstileToken.isEmpty)) {
+      client.close();
+      throw const ContactFailure(
+        'Security verification is still loading. Please wait a moment and retry.',
+      );
+    }
     try {
       final response = await client
           .post(
@@ -96,6 +103,7 @@ class WorkerContactRepository implements ContactRepository {
       );
     } finally {
       client.close();
+      turnstile.refreshTurnstile();
     }
   }
 }
