@@ -60,7 +60,67 @@ flutter build web --release --no-wasm-dry-run
 
 Never use a localhost endpoint in a Firebase release build.
 
-## 6. Preview the release bundle locally
+## 6. Windows desktop build and run
+
+Use the deployed Worker endpoint for a desktop build:
+
+```powershell
+flutter run -d windows `
+  --dart-define=CONTACT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/contact
+```
+
+Create a Windows release build:
+
+```powershell
+flutter build windows --release `
+  --dart-define=CONTACT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/contact
+```
+
+The executable is produced under `build/windows/x64/runner/Release/`.
+
+## 7. Android debug and release builds
+
+List connected Android devices:
+
+```powershell
+flutter devices
+```
+
+Run on a connected Android device:
+
+```powershell
+flutter run -d <ANDROID_DEVICE_ID> `
+  --dart-define=CONTACT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/contact
+```
+
+Build a release APK:
+
+```powershell
+flutter build apk --release `
+  --dart-define=CONTACT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/contact
+```
+
+Build split APKs for smaller downloads:
+
+```powershell
+flutter build apk --release --split-per-abi `
+  --dart-define=CONTACT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/contact
+```
+
+Build an Android App Bundle for Google Play:
+
+```powershell
+flutter build appbundle --release `
+  --dart-define=CONTACT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/contact
+```
+
+APK output is under `build/app/outputs/flutter-apk/`; the app bundle is under `build/app/outputs/bundle/release/`.
+
+### Mobile/desktop contact-form limitation
+
+The current Turnstile widget is implemented in `web/index.html`, so it runs only in Flutter Web. Windows and Android builds still send contact requests to the Worker, but they do not generate a browser Turnstile token. If Formspree requires Turnstile for the form, those builds may be rejected until a native Turnstile integration or a separate protected mobile/desktop route is added. Test a real submission on each target before distributing the build.
+
+## 8. Preview the release bundle locally
 
 ```powershell
 npx.cmd serve build/web -l 5000
@@ -68,7 +128,7 @@ npx.cmd serve build/web -l 5000
 
 Check the homepage, all project routes, browser Back, theme switching, contact fallback, favicon, and the four target widths: 390, 768, 1440, and 1920 px.
 
-## 7. Deploy the Worker
+## 9. Deploy the Worker
 
 ```powershell
 cd worker
@@ -85,7 +145,7 @@ https://saran-portfolio-assistant.saranmk8.workers.dev
 
 Keep provider secrets in Cloudflare/Formspree secret settings. Never commit them.
 
-## 8. Firebase Hosting preview channel
+## 10. Firebase Hosting preview channel
 
 From the repository root after building `build/web`:
 
@@ -95,7 +155,7 @@ firebase.cmd hosting:channel:deploy portfolio-preview --project saranportfolio19
 
 Preview channels have a different origin. Add that exact origin to the Worker `ALLOWED_ORIGINS` before testing contact delivery there.
 
-## 9. Firebase production deployment
+## 11. Firebase production deployment
 
 ```powershell
 firebase.cmd deploy --only hosting --project saranportfolio1924
@@ -107,7 +167,7 @@ Production URL:
 https://saranportfolio1924.web.app
 ```
 
-## 10. Safe post-deployment smoke checks
+## 12. Safe post-deployment smoke checks
 
 ```powershell
 Invoke-WebRequest https://saranportfolio1924.web.app/
@@ -116,7 +176,7 @@ Invoke-WebRequest https://saranportfolio1924.web.app/projects/crypto-research-ap
 
 In browser DevTools, confirm the contact preflight returns `204` and the contact POST returns `202`. A `202` means the Worker/Formspree accepted the submission; Formspree may still classify it as Inbox, Spam, or Over Limit.
 
-## 11. Git workflow
+## 13. Git workflow
 
 ```powershell
 git status
