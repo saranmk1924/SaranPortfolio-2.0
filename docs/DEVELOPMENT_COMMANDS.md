@@ -45,20 +45,20 @@ git diff --check
 
 ## 5. Release web build
 
-For the live contact form, use the deployed Worker endpoint:
+Build the production Wasm release with the deployed Worker endpoint:
 
 ```powershell
-flutter build web --release --no-wasm-dry-run `
+flutter build web --wasm --release `
   --dart-define=CONTACT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/contact
 ```
 
 For a static preview with the contact form disabled, omit `CONTACT_ENDPOINT`:
 
 ```powershell
-flutter build web --release --no-wasm-dry-run
+flutter build web --wasm --release
 ```
 
-Never use a localhost endpoint in a Firebase release build.
+Wasm builds include a JavaScript fallback. Keep the existing Firebase headers for the approved single-threaded Wasm setup. Never use a localhost endpoint in a Firebase release build.
 
 ## 6. Windows desktop build and run
 
@@ -156,6 +156,8 @@ firebase.cmd hosting:channel:deploy portfolio-preview --project saranportfolio19
 Preview channels have a different origin. Add that exact origin to the Worker `ALLOWED_ORIGINS` before testing contact delivery there.
 
 ## 11. Firebase production deployment
+
+Run from the repository root after a successful production build in `build/web`:
 
 ```powershell
 firebase.cmd deploy --only hosting --project saranportfolio1924

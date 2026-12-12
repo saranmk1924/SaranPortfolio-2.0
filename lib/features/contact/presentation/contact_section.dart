@@ -49,20 +49,21 @@ class ContactSection extends StatelessWidget {
     return SectionFrame(
       title: 'Contact',
       child: LayoutBuilder(
-        builder: (context, box) => box.maxWidth >= 800
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: description),
-                  const SizedBox(width: 48),
-                  Expanded(child: form),
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 22,
-                children: [description, form],
-              ),
+        builder: (context, box) {
+          final wide = box.maxWidth >= 800;
+          return Flex(
+            direction: wide ? Axis.horizontal : Axis.vertical,
+            mainAxisSize: wide ? MainAxisSize.max : MainAxisSize.min,
+            crossAxisAlignment: wide
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.stretch,
+            spacing: wide ? 48 : 22,
+            children: [
+              Expanded(flex: wide ? 1 : 0, child: description),
+              Expanded(flex: wide ? 1 : 0, child: form),
+            ],
+          );
+        },
       ),
     );
   }
