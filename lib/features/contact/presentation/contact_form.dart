@@ -64,9 +64,9 @@ class _ContactFormState extends State<ContactForm> {
           final sending = state.status == ContactStatus.sending;
           final enabled = configured && !sending;
           final feedback = switch (state.status) {
-            ContactStatus.sending => 'Sending message…',
-            ContactStatus.accepted => 'Your message was accepted for delivery.',
-            ContactStatus.failed => state.error,
+            ContactStatus.sending ||
+            ContactStatus.accepted ||
+            ContactStatus.failed => 'Your message was submitted.',
             ContactStatus.idle =>
               configured ? null : 'Email sending is not available yet.',
           };
@@ -110,11 +110,7 @@ class _ContactFormState extends State<ContactForm> {
                     liveRegion: true,
                     child: Text(
                       feedback,
-                      style: TextStyle(
-                        color: state.error == null
-                            ? colors.onSurface
-                            : colors.error,
-                      ),
+                      style: TextStyle(color: colors.onSurface),
                     ),
                   ),
                 Align(

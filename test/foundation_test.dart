@@ -5,6 +5,15 @@ import 'package:saran_portfolio/core/di/dependencies.dart';
 import 'package:saran_portfolio/portfolio_app.dart';
 
 void main() {
+  setUp(() {
+    final dispatcher =
+        TestWidgetsFlutterBinding.ensureInitialized().platformDispatcher;
+    dispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      reduceMotion: true,
+    );
+    addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+  });
+
   final heroName = find.descendant(
     of: find.byWidgetPredicate(
       (widget) => widget is Semantics && widget.properties.headingLevel == 1,

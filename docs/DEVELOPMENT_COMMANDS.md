@@ -45,20 +45,30 @@ git diff --check
 
 ## 5. Release web build
 
-Build the production Wasm release with the deployed Worker endpoint:
+Use this Wasm release command for routine builds and previews so the email form stays enabled for regression testing:
 
 ```powershell
 flutter build web --wasm --release `
   --dart-define=CONTACT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/contact
 ```
 
-For a static preview with the contact form disabled, omit `CONTACT_ENDPOINT`:
+Only omit `CONTACT_ENDPOINT` when intentionally building a static preview with the email form disabled:
 
 ```powershell
 flutter build web --wasm --release
 ```
 
 Wasm builds include a JavaScript fallback. Keep the existing Firebase headers for the approved single-threaded Wasm setup. Never use a localhost endpoint in a Firebase release build.
+
+### Preview the release locally
+
+From the repository or feature worktree root, run:
+
+```powershell
+npx serve -s build/web -l 8772
+```
+
+Open [http://127.0.0.1:8772](http://127.0.0.1:8772). The `-s` flag supports direct links to portfolio pages, and the email form Worker allows this local origin. If port 8772 is already in use, stop the old preview server first.
 
 ## 6. Windows desktop build and run
 

@@ -1,6 +1,7 @@
 import 'package:web/web.dart' as web;
 
 bool get isSecureContext => web.window.isSecureContext;
+bool get hasTouchInput => web.window.navigator.maxTouchPoints > 0;
 
 bool legacyCopy(String text) {
   web.HTMLTextAreaElement? area;

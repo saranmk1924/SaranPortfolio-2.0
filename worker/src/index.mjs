@@ -42,23 +42,32 @@ function validQuestion(value) {
   return typeof value === "string" && value.trim().length > 0 && value.length <= 500;
 }
 
-function cannedAnswer(question) {
-  const records = Object.hasOwn(catalog.suggestions, question)
-    ? catalog.suggestions[question]
-    : [];
-  if (!records.length) return [{ text: catalog.undocumented, sourceId: null }];
-  return records.map(id => ({ text: byId.get(id).facts.join(" "), sourceId: id }));
+function validContext(turn) {
+  if (validQuestion(turn)) return true; // Older portfolio builds send questions only.
+  return validQuestion(turn?.question) &&
+    Array.isArray(turn.sourceIds) && turn.sourceIds.length <= 5 &&
+    turn.sourceIds.every(id => byId.has(id));
 }
 
-export function renderSelection(selection, question) {
+const shortReplies = {
+  greeting: "Hi, I’m Saro. Ask me about Saran’s projects, skills, or contact options.",
+  thanks: "You’re welcome. What else would you like to explore?",
+  unrelated: "I’m here to help you explore Saran’s portfolio. Try asking about a project or skill.",
+  undocumented: catalog.undocumented,
+};
+
+export function renderSelection(selection) {
   const status = selection?.status;
   const picks = selection?.picks;
-  if (!["answered", "partial", "undocumented"].includes(status) ||
-      !Array.isArray(picks) || picks.length > 5) return cannedAnswer(question);
-  if (status === "undocumented") {
-    return [{ text: catalog.undocumented, sourceId: null }];
+  if (typeof status !== "string" || !Array.isArray(picks) || picks.length > 5) {
+    throw new TypeError("Invalid selection");
   }
-  if (!picks.length) return cannedAnswer(question);
+  if (Object.hasOwn(shortReplies, status) && picks.length === 0) {
+    return [{ text: shortReplies[status], sourceId: null }];
+  }
+  if (!["answered", "partial"].includes(status) || picks.length === 0) {
+    throw new TypeError("Invalid selection");
+  }
 
   const seen = new Set();
   const parts = [];
@@ -66,7 +75,7 @@ export function renderSelection(selection, question) {
     const id = pick?.id;
     const index = pick?.index;
     const fact = Number.isInteger(index) ? byId.get(id)?.facts[index] : undefined;
-    if (!fact) return cannedAnswer(question);
+    if (!fact) throw new TypeError("Invalid evidence reference");
     const key = `${id}:${index}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -155,7 +164,7 @@ export async function handle(request, env, select = selectWithGemini, send = sen
   }
   if (!validQuestion(input?.question) ||
       !Array.isArray(input.history) || input.history.length > 4 ||
-      !input.history.every(validQuestion)) {
+      !input.history.every(validContext)) {
     return asJson(400, { error: "Invalid question or conversation history" }, headers);
   }
 
@@ -170,10 +179,12 @@ export async function handle(request, env, select = selectWithGemini, send = sen
     const selection = await select({
       env,
       question,
-      history: input.history.map(value => value.trim()),
+      history: input.history.map(turn => typeof turn === "string"
+        ? { question: turn.trim(), sourceIds: [] }
+        : { question: turn.question.trim(), sourceIds: [...new Set(turn.sourceIds)] }),
       evidence: catalog.evidence,
     });
-    return answerStream(renderSelection(selection, question), headers);
+    return answerStream(renderSelection(selection), headers);
   } catch {
     return asJson(503, { error: "Assistant is temporarily unavailable" }, headers);
   }

@@ -10,6 +10,9 @@ import '../../../shared/widgets/turnstile_stub.dart'
     as turnstile;
 
 class WorkerContactRepository implements ContactRepository {
+  static const _retryLater =
+      'We couldn’t confirm your submission. Try again later or use the contact details below.';
+
   const WorkerContactRepository(
     this.endpoint, {
     this.createClient = http.Client.new,
@@ -52,9 +55,7 @@ class WorkerContactRepository implements ContactRepository {
           )
           .timeout(const Duration(seconds: 14));
       if (response.statusCode == 429) {
-        throw const ContactFailure(
-          'Too many messages. Wait a moment and try again.',
-        );
+        throw const ContactFailure(_retryLater);
       }
       if (response.statusCode == 409) {
         throw const ContactFailure(
@@ -73,7 +74,7 @@ class WorkerContactRepository implements ContactRepository {
         }
         final detail = switch (code) {
           'email_delivery_unknown' => 'Delivery could not be confirmed. Check your inbox before retrying to avoid a duplicate message.',
-          'email_capacity' => 'The email service has reached a sending limit. Please try again later.',
+          'email_capacity' => _retryLater,
           'email_form_setup' => 'The contact service is not ready. The portfolio owner needs to check the Formspree form verification and settings.',
           'email_test_recipient' => 'The test sender can only deliver to the email used for the Resend account. Check the recipient setting.',
           'email_sender_unverified' => 'The sender domain is not verified. Check the sender setting in Resend.',

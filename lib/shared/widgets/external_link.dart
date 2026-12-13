@@ -1,13 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 
-import 'copy_fallback_stub.dart'
-    if (dart.library.js_interop) 'copy_fallback_web.dart'
-    as copy_fallback;
+import 'copy_to_clipboard.dart';
 
 class ExternalLink extends StatefulWidget {
   const ExternalLink({
@@ -51,26 +47,8 @@ class _ExternalLinkState extends State<ExternalLink> {
 
   bool _failed = false;
 
-  /// Legacy copy for insecure (http) origins. Must run synchronously in a tap.
-  bool _legacyCopy(String text) {
-    return copy_fallback.legacyCopy(text);
-  }
-
   Future<void> _copy() async {
-    final text = widget.copyText!;
-    var ok = false;
-
-    if (kIsWeb && !copy_fallback.isSecureContext) {
-      // No await before this, so the browser still sees a direct tap.
-      ok = _legacyCopy(text);
-    } else {
-      try {
-        await Clipboard.setData(ClipboardData(text: text));
-        ok = true;
-      } catch (_) {
-        ok = kIsWeb && _legacyCopy(text);
-      }
-    }
+    final ok = await copyToClipboard(widget.copyText!);
 
     if (!mounted) return;
     setState(() {

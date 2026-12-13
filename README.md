@@ -31,7 +31,7 @@ The post-Phase 5 UI refinement uses the original profile photo, a larger respons
 
 ### Phase 6 assistant setup
 
-The client uses curated questions and answers when no endpoint is configured. It does not call Gemini from Flutter. The assistant uses in-memory conversation history (up to 20 displayed turns; up to four prior questions sent to the Worker).
+Saro accepts typed questions and suggested prompts in both modes. Without an endpoint, it matches questions against saved portfolio answers and labels the chat offline. When the Worker is unavailable, visitors can retry or request a labeled offline answer. Flutter does not call Gemini directly. Chat history is in memory: up to 20 displayed turns, with up to four completed questions and their verified source IDs sent to the Worker for follow-ups.
 
 1. From the repository root, run `dart run tool/export_assistant_catalog.dart` whenever portfolio evidence changes. Check synchronization with `dart run tool/export_assistant_catalog.dart --check`.
 2. In [worker/wrangler.toml](./worker/wrangler.toml), set `GEMINI_MODEL` to a supported Gemini model that accepts structured output and set `ALLOWED_ORIGINS` to the exact frontend origin(s). The entries included by default are only for local development.
@@ -111,7 +111,7 @@ The compressed release still loads a Flutter renderer before first paint. Rechec
 ### Deployment checklist (Phase 9)
 
 - Deploy the Worker separately and set provider secrets on that deployment. Use exact production origin values in the Worker allowlist, including the scheme. Keep the contact recipient private unless you explicitly want to publish it as a mail link.
-- Build Flutter with the public endpoints only: `flutter build web --release --dart-define=ASSISTANT_ENDPOINT=https://YOUR-WORKER/assistant --dart-define=CONTACT_ENDPOINT=https://YOUR-WORKER/contact`.
+- Build Flutter Web with Wasm for Firebase Hosting, using only public endpoints: `flutter build web --wasm --release --dart-define=ASSISTANT_ENDPOINT=https://YOUR-WORKER/assistant --dart-define=CONTACT_ENDPOINT=https://YOUR-WORKER/contact`. Omit the assistant define for offline mode.
 - Upload the contents of `build/web` to an HTTPS static host. Enable compression. Serve existing files directly and rewrite missing page routes to `index.html`; do not rewrite API requests. Keep the entry HTML and bootstrap short-lived or revalidated so updates are picked up.
 - Check the production root and direct case-study URLs, theme switching, reduced motion, and browser Back. On staging, verify a grounded assistant answer and an undocumented question, then send one contact message to the configured test recipient and confirm arrival and Reply-To.
 - Without a configured assistant endpoint, the UI offers curated answers. Without a configured contact endpoint, the form remains disabled. Do not mark live provider checks as passed on the basis of the local mock.

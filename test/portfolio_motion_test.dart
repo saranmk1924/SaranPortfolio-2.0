@@ -128,10 +128,11 @@ void main() {
       initDependencies();
       addTearDown(() => dependencies.reset());
       await tester.pumpWidget(const PortfolioApp());
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 300));
 
       dependencies<GoRouter>().go('/projects/crypto-research-app');
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
       final route = ModalRoute.of(tester.element(find.byType(ProjectPage)))!;
       expect(route.transitionDuration.inMilliseconds, reduced ? 0 : 210);
       expect(route.reverseTransitionDuration.inMilliseconds, reduced ? 0 : 160);

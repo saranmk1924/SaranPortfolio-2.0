@@ -15,6 +15,53 @@ const suggestedQuestions = <String, List<String>>{
 const undocumentedAnswer =
     'That information is not documented in this portfolio. You can ask about projects, technologies, or contact options.';
 
+String normalizeAssistantQuestion(String question) =>
+    question.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
+
+List<String> matchAssistantQuestion(String question) {
+  for (final entry in suggestedQuestions.entries) {
+    if (question == normalizeAssistantQuestion(entry.key)) return entry.value;
+  }
+  bool mentions(String phrase) => ' $question '.contains(' $phrase ');
+  // Do not turn an undocumented qualification into a claim about that topic.
+  if ([
+    'certification',
+    'certifications',
+    'salary',
+    'degree',
+    'education',
+  ].any(mentions)) {
+    return const [];
+  }
+  final projects = [
+    for (final project in personalProjects)
+      if (mentions(normalizeAssistantQuestion(project.name)) ||
+          mentions(
+            normalizeAssistantQuestion(project.name)
+                .replaceFirst(RegExp(r' app$'), ''),
+          ))
+        project.slug,
+  ];
+  if (projects.isNotEmpty) return projects;
+  if (['contact', 'email', 'linkedin', 'reach him'].any(mentions)) {
+    return const ['contact'];
+  }
+  if (mentions('bloc')) return const ['bloc'];
+  if (['rest api', 'rest apis', 'backend', 'aws'].any(mentions)) {
+    return const ['backend'];
+  }
+  final professional = mentions('professional') || mentions('work experience');
+  final personal = mentions('personal');
+  if (professional || personal) {
+    return [if (professional) 'experience', if (personal) 'work'];
+  }
+  if (mentions('projects')) return const ['work', 'experience'];
+  if (['skills', 'technologies', 'flutter', 'dart'].any(mentions)) {
+    return const ['skills'];
+  }
+  return const [];
+}
+
 final assistantEvidence = <Evidence>[
   (
     id: 'work',
@@ -36,8 +83,8 @@ final assistantEvidence = <Evidence>[
     id: 'bloc',
     title: 'BLoC experience',
     facts: [
-      'Saran uses BLoC for state management in RevoRacers, P3 Reporting Tool, and AppStudio.',
-      'Crypto Research App, Saran AI Assistant, and Offline Notes App also use BLoC.',
+      'Professional projects using BLoC: ${professionalProjects.where((project) => project.stack.contains('BLoC')).map((project) => project.name).join(', ')}.',
+      'Personal projects using BLoC: ${personalProjects.where((project) => project.stack.contains('BLoC')).map((project) => project.name).join(', ')}.',
     ],
   ),
   (
@@ -61,8 +108,8 @@ final assistantEvidence = <Evidence>[
     id: 'contact',
     title: 'Contact',
     facts: [
-      'You can use the portfolio contact form when it is available. If it is unavailable or its monthly allowance is exhausted, the footer offers direct contact options.',
-      'The footer lets visitors copy ${portfolioContact.email}${portfolioContact.phone == null ? '' : ' or ${portfolioContact.phone}'}. It also links to Saran’s GitHub${portfolioContact.linkedinUrl == null ? '' : ' and LinkedIn'} profiles.',
+      'You can send Saran a message using the portfolio contact form or use the contact options below.',
+      'You can copy Saran’s email address (${portfolioContact.email})${portfolioContact.phone == null ? '' : ' or phone number (${portfolioContact.phone})'}. You can also visit his GitHub${portfolioContact.linkedinUrl == null ? '' : ' or LinkedIn'} profile${portfolioContact.linkedinUrl == null ? '' : 's'}.',
     ],
   ),
   for (final project in personalProjects)

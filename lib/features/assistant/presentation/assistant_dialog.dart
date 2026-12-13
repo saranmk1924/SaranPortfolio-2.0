@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/motion_preferences.dart';
 import '../../../shared/content/portfolio_content.dart';
+import '../../../shared/widgets/copy_to_clipboard.dart';
 import '../../../shared/widgets/external_link.dart';
 import '../data/assistant_catalog.dart';
 import 'assistant_bloc.dart';
@@ -21,37 +23,73 @@ class AssistantLauncher extends StatefulWidget {
 
 class _AssistantLauncherState extends State<AssistantLauncher>
     with SingleTickerProviderStateMixin {
+  static const _teaserDuration = Duration(seconds: 8);
+  static const _teaserInterval = Duration(minutes: 1);
+
   late final _orbit = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 2300),
-  )..addStatusListener(_continueOrbit);
-  Timer? _nextOrbit;
+    duration: const Duration(seconds: 5),
+  );
+  Timer? _teaserTimer;
+  bool _showTeaser = false;
+  bool _hasShownTeaser = false;
+  bool _routeVisible = false;
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (prefersReducedMotion(context)) {
-      _nextOrbit?.cancel();
-      _nextOrbit = null;
-      _orbit.reset();
-    } else if (!_orbit.isAnimating && _nextOrbit == null) {
-      _orbit.forward(from: 0);
-    }
-  }
-
-  void _continueOrbit(AnimationStatus status) {
-    if (status != AnimationStatus.completed) return;
-    _nextOrbit = Timer(const Duration(milliseconds: 350), () {
-      _nextOrbit = null;
-      if (mounted && !prefersReducedMotion(context)) _orbit.forward(from: 0);
+  void _scheduleTeaser(Duration delay) {
+    _teaserTimer = Timer(delay, () {
+      _hasShownTeaser = true;
+      setState(() => _showTeaser = true);
+      _teaserTimer = Timer(_teaserDuration, () {
+        setState(() => _showTeaser = false);
+        _scheduleTeaser(_teaserInterval - _teaserDuration);
+      });
     });
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final routeVisible = ModalRoute.isCurrentOf(context) ?? true;
+    if (routeVisible != _routeVisible) {
+      _routeVisible = routeVisible;
+      _teaserTimer?.cancel();
+      _showTeaser = false;
+      if (routeVisible && !context.read<AssistantBloc>().hasOpenedChat) {
+        _scheduleTeaser(
+          _hasShownTeaser ? _teaserInterval : const Duration(seconds: 6),
+        );
+      }
+    }
+    if (prefersReducedMotion(context)) {
+      _orbit.reset();
+    } else if (!_orbit.isAnimating) {
+      _orbit.repeat();
+    }
+  }
+
+  @override
   void dispose() {
-    _nextOrbit?.cancel();
+    _teaserTimer?.cancel();
     _orbit.dispose();
     super.dispose();
+  }
+
+  void _openChat(bool reduceMotion) {
+    context.read<AssistantBloc>().markChatOpened();
+    _teaserTimer?.cancel();
+    if (_showTeaser) setState(() => _showTeaser = false);
+    showDialog<void>(
+      context: context,
+      animationStyle: reduceMotion ? AnimationStyle.noAnimation : null,
+      barrierColor: const Color(0x9905101B),
+      builder: (dialogContext) {
+        final blur = MediaQuery.sizeOf(dialogContext).width < 640 ? 5.0 : 7.0;
+        return BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+          child: const _AssistantDialog(),
+        );
+      },
+    );
   }
 
   @override
@@ -59,35 +97,18 @@ class _AssistantLauncherState extends State<AssistantLauncher>
     final colors = Theme.of(context).colorScheme;
     final reduceMotion = prefersReducedMotion(context);
     return SizedBox.square(
-      dimension: 82,
+      dimension: 92,
       child: Stack(
         fit: StackFit.expand,
+        clipBehavior: Clip.none,
         children: [
           Center(
             child: FloatingActionButton(
               heroTag: null,
-              tooltip: 'Ask my portfolio',
+              tooltip: 'Ask Saro',
               shape: const CircleBorder(),
               clipBehavior: Clip.antiAlias,
-              onPressed: () => showDialog<void>(
-                context: context,
-                animationStyle: reduceMotion
-                    ? AnimationStyle.noAnimation
-                    : null,
-                barrierColor: const Color(0x9905101B),
-                builder: (dialogContext) => BackdropFilter(
-                  // This filter exists only while the modal route is open.
-                  filter: ImageFilter.blur(
-                    sigmaX: MediaQuery.sizeOf(dialogContext).width < 640
-                        ? 5
-                        : 7,
-                    sigmaY: MediaQuery.sizeOf(dialogContext).width < 640
-                        ? 5
-                        : 7,
-                  ),
-                  child: const _AssistantDialog(),
-                ),
-              ),
+              onPressed: () => _openChat(reduceMotion),
               child: Image.asset(
                 'assets/agent_logo_button.png',
                 width: 56,
@@ -97,21 +118,86 @@ class _AssistantLauncherState extends State<AssistantLauncher>
               ),
             ),
           ),
-          if (!reduceMotion)
-            IgnorePointer(
-              child: RepaintBoundary(
-                child: CustomPaint(
-                  painter: _SparkleOrbit(
-                    _orbit,
-                    colors.brightness == Brightness.light
-                        ? const Color(0xff00698f)
-                        : const Color(0xff48d9ff),
-                  ),
+          IgnorePointer(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _SparkleOrbit(
+                  reduceMotion ? const AlwaysStoppedAnimation(0.0) : _orbit,
+                  colors.brightness == Brightness.light
+                      ? const Color(0xff00698f)
+                      : const Color(0xff48d9ff),
                 ),
               ),
             ),
+          ),
+          if (_showTeaser)
+            Positioned(
+              bottom: 77,
+              right: 3,
+              width: math.min(234, MediaQuery.sizeOf(context).width - 40),
+              child: const IgnorePointer(child: _SaroTeaser()),
+            ),
         ],
       ),
+    );
+  }
+}
+
+class _SaroTeaser extends StatelessWidget {
+  const _SaroTeaser();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final outline = colors.primary.withValues(alpha: 0.55);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Material(
+          color: colors.surfaceContainerHigh,
+          elevation: 5,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+            side: BorderSide(color: outline),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(13, 11, 14, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.auto_awesome, color: colors.primary, size: 17),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Hi, I’m Saro!', style: theme.textTheme.titleSmall),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Curious about Saran’s work? Ask me what he built and why.',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        for (final (size, inset) in [(12.0, 30.0), (8.0, 39.0)])
+          Padding(
+            padding: EdgeInsets.only(top: 2, right: inset),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.primary,
+                shape: BoxShape.circle,
+                border: Border.all(color: colors.surfaceContainerHigh),
+              ),
+              child: SizedBox.square(dimension: size),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -124,45 +210,46 @@ class _SparkleOrbit extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final t = animation.value;
-
     final center = size.center(Offset.zero);
-    final fade = math.sin(t * math.pi).abs();
-    canvas.clipPath(
-      Path()
-        ..fillType = PathFillType.evenOdd
-        ..addRect(Offset.zero & size)
-        ..addOval(Rect.fromCircle(center: center, radius: 28.5)),
-    );
-    final paint = Paint()
+    final accent = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 7
-      ..color = color.withValues(alpha: 0.32 + fade * 0.30);
-    canvas.drawCircle(center, 33, paint);
-    paint
-      ..strokeWidth = 2
-      ..color = color.withValues(alpha: 0.80 + fade * 0.20);
-    canvas.drawCircle(center, 33, paint);
-    paint.style = PaintingStyle.fill;
-    for (var star = 0; star < 3; star++) {
-      final angle = (t + star / 3) * math.pi * 2 - math.pi / 2;
-      final origin = center + Offset(math.cos(angle), math.sin(angle)) * 33;
-      final radius = star == 0 ? 5.8 : 4.1;
-      final shimmer = 0.60 + 0.40 * math.pow(math.sin(angle * 2 + star), 2);
-      paint.color = color.withValues(alpha: (0.38 + fade * 0.62) * shimmer);
-      final path = Path();
-      for (var point = 0; point < 8; point++) {
-        final arm = point * math.pi / 4;
-        final length = point.isEven ? radius : radius * 0.30;
-        final position = origin + Offset(math.cos(arm), math.sin(arm)) * length;
-        if (point == 0) {
-          path.moveTo(position.dx, position.dy);
-        } else {
-          path.lineTo(position.dx, position.dy);
-        }
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 2.4;
+    final paint = Paint();
+    const radius = 5.0;
+    final glint = Path()
+      ..moveTo(radius, 0)
+      ..quadraticBezierTo(1.0, 1.0, 0, radius)
+      ..quadraticBezierTo(-1.0, 1.0, -radius, 0)
+      ..quadraticBezierTo(-1.0, -1.0, 0, -radius)
+      ..quadraticBezierTo(1.0, -1.0, radius, 0)
+      ..close();
+    const turn = 2 * math.pi;
+
+    void drawRing(double orbitRadius, int stars, double rotation) {
+      final orbit = Rect.fromCircle(center: center, radius: orbitRadius);
+      accent.color = color.withValues(alpha: 0.56);
+      canvas.drawCircle(center, orbitRadius, accent);
+      for (var i = 0; i < stars; i++) {
+        final angle = rotation + i * turn / stars;
+        final origin =
+            center + Offset(math.cos(angle), math.sin(angle)) * orbitRadius;
+        accent.color = color.withValues(alpha: 0.72);
+        canvas.drawArc(orbit, angle - 0.25, 0.50, false, accent);
+        paint.color = color.withValues(alpha: 0.16);
+        canvas.drawCircle(origin, radius * 0.70, paint);
+        paint.color = color;
+        canvas.save();
+        canvas.translate(origin.dx, origin.dy);
+        canvas.drawPath(glint, paint);
+        paint.color = const Color(0xffe8faff);
+        canvas.drawCircle(Offset.zero, radius * 0.15, paint);
+        canvas.restore();
       }
-      canvas.drawPath(path..close(), paint);
     }
+
+    drawRing(28.5, 2, -animation.value * turn);
+    drawRing(32.5, 3, animation.value * turn - math.pi / 2);
   }
 
   @override
@@ -178,26 +265,55 @@ class _AssistantDialog extends StatefulWidget {
 }
 
 class _AssistantDialogState extends State<_AssistantDialog> {
-  final _input = TextEditingController();
+  late final _input = TextEditingController()..addListener(_followComposerEnd);
+  final _inputFocus = FocusNode();
+  final _inputScroll = ScrollController();
   final _scroll = ScrollController();
+
+  bool get _caretAtComposerEnd {
+    final value = _input.value;
+    return _inputFocus.hasFocus &&
+        value.text.isNotEmpty &&
+        value.selection.isCollapsed &&
+        value.selection.extentOffset == value.text.length &&
+        value.composing.isCollapsed;
+  }
+
+  void _followComposerEnd() {
+    if (!_caretAtComposerEnd) return;
+    // Wait for EditableText to lay out the wrapped lines and update its extent.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_inputScroll.hasClients || !_caretAtComposerEnd) return;
+      final position = _inputScroll.position;
+      if (position.haveDimensions && position.extentAfter > 0) {
+        _inputScroll.jumpTo(position.maxScrollExtent);
+      }
+    });
+  }
 
   @override
   void dispose() {
     _input.dispose();
+    _inputFocus.dispose();
+    _inputScroll.dispose();
     _scroll.dispose();
     super.dispose();
   }
 
   void _send(String text) {
     final bloc = context.read<AssistantBloc>();
-    if (text.trim().isEmpty || bloc.state.busy) return;
+    if (text.trim().isEmpty ||
+        text.trim().length > assistantQuestionLimit ||
+        bloc.state.busy) {
+      return;
+    }
     bloc.add(AskAssistant(text));
     _input.clear();
   }
 
   void _followLatest(AssistantState state) {
     final atEnd = !_scroll.hasClients || _scroll.position.extentAfter < 80;
-    if (!atEnd && !state.busy) return;
+    if (!atEnd || state.turns.isEmpty) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _scroll.hasClients) {
         _scroll.jumpTo(_scroll.position.maxScrollExtent);
@@ -211,8 +327,15 @@ class _AssistantDialogState extends State<_AssistantDialog> {
     final isLive = context.read<AssistantBloc>().isLive;
     return Dialog(
       backgroundColor: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(28),
+        side: BorderSide(
+          color: colors.primary.withValues(alpha: 0.65),
+          width: 2,
+        ),
+      ),
       insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      constraints: const BoxConstraints(maxWidth: 470, maxHeight: 620),
+      constraints: const BoxConstraints(maxWidth: 580, maxHeight: 680),
       clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 16),
@@ -223,16 +346,50 @@ class _AssistantDialogState extends State<_AssistantDialog> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
+                  CircleAvatar(
+                    radius: 18,
+                    backgroundColor: colors.surfaceContainerHighest,
+                    foregroundImage: const AssetImage(
+                      'assets/agent_logo_button.png',
+                    ),
+                  ),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Semantics(
                       container: true,
                       namesRoute: true,
                       headingLevel: 2,
                       child: Text(
-                        'Ask my portfolio',
+                        'Saro',
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                     ),
+                  ),
+                  BlocSelector<AssistantBloc, AssistantState, bool>(
+                    selector: (state) => state.turns.isNotEmpty && !state.busy,
+                    builder: (context, showSuggestions) {
+                      if (!showSuggestions) return const SizedBox.shrink();
+                      return PopupMenuButton<String>(
+                        tooltip: 'Suggested questions',
+                        icon: const Icon(Icons.tips_and_updates_outlined),
+                        onSelected: _send,
+                        itemBuilder: (_) => [
+                          for (final question in suggestedQuestions.keys)
+                            PopupMenuItem(
+                              value: question,
+                              child: Text(question),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                  IconButton(
+                    tooltip: 'New conversation',
+                    onPressed: () {
+                      _input.clear();
+                      context.read<AssistantBloc>().add(const ResetAssistant());
+                    },
+                    icon: const Icon(Icons.add_comment_outlined),
                   ),
                   IconButton(
                     tooltip: 'Close assistant',
@@ -248,8 +405,8 @@ class _AssistantDialogState extends State<_AssistantDialog> {
                 container: true,
                 child: Text(
                   isLive
-                      ? 'Answers are grounded in this portfolio.'
-                      : 'Curated answers only. Live AI is not configured.',
+                      ? 'AI mode · Answers use verified portfolio facts'
+                      : 'Offline mode · Saved portfolio answers',
                 ),
               ),
             ),
@@ -267,7 +424,18 @@ class _AssistantDialogState extends State<_AssistantDialog> {
                         vertical: 12,
                       ),
                       children: [
-                        for (final question in suggestedQuestions.keys)
+                        const SizedBox(height: 16),
+                        Text(
+                          'Hi, I’m Saro.',
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8, bottom: 20),
+                          child: Text(
+                            'Explore Saran’s projects, Flutter experience, or ways to get in touch. Type a question or start here.',
+                          ),
+                        ),
+                        for (final question in suggestedQuestions.keys.take(4))
                           Padding(
                             padding: const EdgeInsets.only(bottom: 10),
                             child: Align(
@@ -320,6 +488,13 @@ class _AssistantDialogState extends State<_AssistantDialog> {
                             ),
                             child: const Text('Retry'),
                           ),
+                          if (isLive)
+                            TextButton(
+                              onPressed: () => context
+                                  .read<AssistantBloc>()
+                                  .add(const RetryAssistant(offline: true)),
+                              child: const Text('Try offline'),
+                            ),
                         ],
                       );
                     },
@@ -329,66 +504,86 @@ class _AssistantDialogState extends State<_AssistantDialog> {
             ),
             const Divider(height: 1, indent: 16, endIndent: 16),
             const SizedBox(height: 10),
-            if (isLive)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: BlocSelector<AssistantBloc, AssistantState, bool>(
-                  selector: (state) => state.busy,
-                  builder: (context, busy) => Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _input,
-                          maxLength: assistantQuestionLimit,
-                          textInputAction: TextInputAction.send,
-                          decoration: const InputDecoration(
-                            labelText: 'Your question',
-                            border: OutlineInputBorder(),
-                            counterText: '',
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: BlocSelector<AssistantBloc, AssistantState, bool>(
+                selector: (state) => state.busy,
+                builder: (context, busy) => Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Focus(
+                        onKeyEvent: (_, event) {
+                          final keyboard = HardwareKeyboard.instance;
+                          if (event is! KeyDownEvent ||
+                              (event.logicalKey != LogicalKeyboardKey.enter &&
+                                  event.logicalKey !=
+                                      LogicalKeyboardKey.numpadEnter) ||
+                              keyboard.isShiftPressed ||
+                              (_input.value.composing.isValid &&
+                                  !_input.value.composing.isCollapsed)) {
+                            return KeyEventResult.ignored;
+                          }
+                          _send(_input.text);
+                          return KeyEventResult.handled;
+                        },
+                        child: ScrollConfiguration(
+                          behavior: const _ComposerScrollBehavior(),
+                          child: TextField(
+                            controller: _input,
+                            scrollController: _inputScroll,
+                            focusNode: _inputFocus,
+                            minLines: 1,
+                            maxLines: 3,
+                            maxLength: assistantQuestionLimit,
+                            textInputAction: TextInputAction.newline,
+                            decoration: const InputDecoration(
+                              labelText: 'Ask Saro',
+                              border: OutlineInputBorder(),
+                              counterText: '',
+                              contentPadding: EdgeInsets.fromLTRB(12, 12, 2, 2),
+                            ),
                           ),
-                          onSubmitted: _send,
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      IconButton(
+                    ),
+                    const SizedBox(width: 6),
+                    ValueListenableBuilder(
+                      valueListenable: _input,
+                      builder: (context, value, _) => IconButton.filled(
                         tooltip: 'Send question',
-                        onPressed: busy ? null : () => _send(_input.text),
+                        onPressed: busy || _input.text.trim().isEmpty
+                            ? null
+                            : () {
+                                _send(_input.text);
+                                _inputFocus.unfocus();
+                              },
                         icon: const Icon(Icons.send_outlined),
                       ),
-                    ],
-                  ),
-                ),
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: BlocSelector<AssistantBloc, AssistantState, bool>(
-                  selector: (state) => state.turns.isNotEmpty,
-                  builder: (context, hasTurns) => hasTurns
-                      ? PopupMenuButton<String>(
-                          tooltip: 'Choose another question',
-                          onSelected: _send,
-                          itemBuilder: (_) => [
-                            for (final question in suggestedQuestions.keys)
-                              PopupMenuItem(
-                                value: question,
-                                child: Text(question),
-                              ),
-                          ],
-                          child: const Padding(
-                            padding: EdgeInsets.all(12),
-                            child: Text('Choose another question'),
-                          ),
-                        )
-                      : const SizedBox.shrink(),
+                    ),
+                  ],
                 ),
               ),
+            ),
           ],
         ),
       ),
     );
   }
+}
+
+class _ComposerScrollBehavior extends MaterialScrollBehavior {
+  const _ComposerScrollBehavior();
+
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => Scrollbar(
+    controller: details.controller,
+    child: Padding(padding: const EdgeInsets.only(right: 8), child: child),
+  );
 }
 
 class _TranscriptTurn extends StatelessWidget {
@@ -420,10 +615,26 @@ class _TranscriptTurn extends StatelessWidget {
               ),
             ),
           ),
+          if (turn.parts.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                turn.offline ? 'Saro · Offline answer' : 'Saro',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+            ),
           for (final part in turn.parts)
             Padding(
               padding: const EdgeInsets.only(top: 9),
-              child: Text(part.text),
+              child: SelectableText(part.text),
+            ),
+          if (turn.completed)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: _CopyAnswer(
+                key: ObjectKey(turn.parts),
+                text: turn.parts.map((part) => part.text).join('\n\n'),
+              ),
             ),
           if (sources.isNotEmpty)
             Wrap(
@@ -467,4 +678,39 @@ class _TranscriptTurn extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CopyAnswer extends StatefulWidget {
+  const _CopyAnswer({super.key, required this.text});
+
+  final String text;
+
+  @override
+  State<_CopyAnswer> createState() => _CopyAnswerState();
+}
+
+class _CopyAnswerState extends State<_CopyAnswer> {
+  String? _feedback;
+
+  Future<void> _copy() async {
+    final copied = await copyToClipboard(widget.text);
+    final feedback = copied
+        ? 'Answer copied'
+        : 'Select the answer text to copy it manually.';
+    if (mounted) setState(() => _feedback = feedback);
+  }
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      IconButton(
+        tooltip: 'Copy answer',
+        onPressed: _copy,
+        icon: const Icon(Icons.copy_outlined, size: 18),
+      ),
+      if (_feedback case final feedback?)
+        Flexible(child: Semantics(liveRegion: true, child: Text(feedback))),
+    ],
+  );
 }

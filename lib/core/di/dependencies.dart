@@ -27,7 +27,10 @@ void initDependencies() {
         : const CuratedAssistantRepository();
   });
   dependencies.registerFactory(
-    () => AssistantBloc(dependencies<AssistantRepository>()),
+    () => AssistantBloc(
+      dependencies<AssistantRepository>(),
+      offlineRepository: const CuratedAssistantRepository(),
+    ),
   );
   dependencies.registerLazySingleton<ContactRepository>(
     () => WorkerContactRepository(

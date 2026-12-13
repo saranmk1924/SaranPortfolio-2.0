@@ -18,6 +18,32 @@ const message = (
 );
 
 void main() {
+  test(
+    'retains Formspree and Worker limit results in the data layer',
+    () async {
+      final endpoint = Uri.parse('https://worker.example.test/contact');
+      final atProviderLimit = WorkerContactRepository(
+        endpoint,
+        createClient: () => MockClient(
+          (_) async => http.Response('{"code":"email_capacity"}', 503),
+        ),
+      );
+      await expectLater(
+        atProviderLimit.send(message, '123'),
+        throwsA(isA<ContactFailure>()),
+      );
+
+      final blockedByWorker = WorkerContactRepository(
+        endpoint,
+        createClient: () => MockClient((_) async => http.Response('{}', 429)),
+      );
+      await expectLater(
+        blockedByWorker.send(message, '123'),
+        throwsA(isA<ContactFailure>()),
+      );
+    },
+  );
+
   test('unconfirmed provider delivery warns about duplicate retries', () async {
     final repository = WorkerContactRepository(
       Uri.parse('https://worker.example.test/contact'),
@@ -124,13 +150,20 @@ void main() {
       await tester.ensureVisible(submit);
       await tester.tap(submit);
       await tester.pump();
-      expect(find.text('Sending message…'), findsOneWidget);
+      expect(find.text('Your message was submitted.'), findsOneWidget);
+      repository.result.completeError(const ContactFailure('Over limit'));
+      await tester.pumpAndSettle();
+      expect(find.text('Your message was submitted.'), findsOneWidget);
+      expect(find.text('Over limit'), findsNothing);
+      expect(find.text(message.message), findsOneWidget);
+
+      repository.result = Completer<void>();
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
+      await tester.pump();
       repository.result.complete();
       await tester.pumpAndSettle();
-      expect(
-        find.text('Your message was accepted for delivery.'),
-        findsOneWidget,
-      );
+      expect(find.text('Your message was submitted.'), findsOneWidget);
       expect(find.text(message.message), findsNothing);
     },
   );

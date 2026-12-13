@@ -13,17 +13,37 @@ class CuratedAssistantRepository implements AssistantRepository {
   bool get isLive => false;
 
   @override
-  Stream<AnswerPart> answer(String question, List<String> history) async* {
-    final records = suggestedQuestions[question];
-    if (records == null) {
-      yield (text: undocumentedAnswer, sourceId: null);
+  Stream<AnswerPart> answer(
+    String question,
+    List<AssistantContext> history,
+  ) async* {
+    final normalized = normalizeAssistantQuestion(question);
+    if (const {
+      'hi',
+      'hello',
+      'hey',
+      'thanks',
+      'thank you',
+    }.contains(normalized)) {
+      yield (
+        text: 'You can ask me about Saran’s projects, skills, or contact options.',
+        sourceId: null,
+      );
+      return;
+    }
+    final records = matchAssistantQuestion(normalized);
+    if (records.isEmpty) {
+      yield (
+        text: 'I couldn’t match that to a saved answer offline. Try a suggested question or ask about a project by name.',
+        sourceId: null,
+      );
       return;
     }
     for (final id in records) {
       final evidence = assistantEvidence.firstWhere(
         (record) => record.id == id,
       );
-      yield (text: evidence.facts.join(' '), sourceId: id);
+      yield (text: evidence.facts.join('\n\n'), sourceId: id);
     }
   }
 }
@@ -42,13 +62,22 @@ class WorkerAssistantRepository implements AssistantRepository {
   bool get isLive => true;
 
   @override
-  Stream<AnswerPart> answer(String question, List<String> history) async* {
+  Stream<AnswerPart> answer(
+    String question,
+    List<AssistantContext> history,
+  ) async* {
     final client = createClient();
     try {
       final request = http.Request('POST', endpoint)
         ..headers['content-type'] = 'application/json'
         ..headers['accept'] = 'text/event-stream'
-        ..body = jsonEncode({'question': question, 'history': history});
+        ..body = jsonEncode({
+          'question': question,
+          'history': [
+            for (final turn in history)
+              {'question': turn.question, 'sourceIds': turn.sourceIds},
+          ],
+        });
       final response = await client.send(request).timeout(_timeout);
       if (response.statusCode == 429) {
         throw const AssistantFailure('Too many requests. Try again shortly.');
@@ -78,6 +107,7 @@ class WorkerAssistantRepository implements AssistantRepository {
               .transform(const LineSplitter())
               .timeout(_timeout)) {
         if (line == 'data: [DONE]') {
+          if (completed) throw const FormatException('Duplicate completion');
           completed = true;
           continue;
         }

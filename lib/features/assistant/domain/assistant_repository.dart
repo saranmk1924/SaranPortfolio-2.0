@@ -1,9 +1,10 @@
 typedef AnswerPart = ({String text, String? sourceId});
+typedef AssistantContext = ({String question, List<String> sourceIds});
 
 abstract interface class AssistantRepository {
   bool get isLive;
 
-  Stream<AnswerPart> answer(String question, List<String> history);
+  Stream<AnswerPart> answer(String question, List<AssistantContext> history);
 }
 
 class AssistantFailure implements Exception {
