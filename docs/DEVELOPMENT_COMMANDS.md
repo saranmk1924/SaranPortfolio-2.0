@@ -76,6 +76,7 @@ Use the deployed Worker endpoint for a desktop build:
 
 ```powershell
 flutter run -d windows `
+  --dart-define=ASSISTANT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/assistant `
   --dart-define=CONTACT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/contact
 ```
 
@@ -83,10 +84,11 @@ Create a Windows release build:
 
 ```powershell
 flutter build windows --release `
+  --dart-define=ASSISTANT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/assistant `
   --dart-define=CONTACT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/contact
 ```
 
-The executable is produced under `build/windows/x64/runner/Release/`.
+The executable is produced under `build/windows/x64/runner/Release/`. Distribute the entire Release folder, not just the `.exe`. These commands enable live Saro and configure the contact endpoint; see the native contact-form limitation below.
 
 ## 7. Android debug and release builds
 
@@ -100,6 +102,7 @@ Run on a connected Android device:
 
 ```powershell
 flutter run -d <ANDROID_DEVICE_ID> `
+  --dart-define=ASSISTANT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/assistant `
   --dart-define=CONTACT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/contact
 ```
 
@@ -107,6 +110,7 @@ Build a release APK:
 
 ```powershell
 flutter build apk --release `
+  --dart-define=ASSISTANT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/assistant `
   --dart-define=CONTACT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/contact
 ```
 
@@ -114,6 +118,7 @@ Build split APKs for smaller downloads:
 
 ```powershell
 flutter build apk --release --split-per-abi `
+  --dart-define=ASSISTANT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/assistant `
   --dart-define=CONTACT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/contact
 ```
 
@@ -121,10 +126,13 @@ Build an Android App Bundle for Google Play:
 
 ```powershell
 flutter build appbundle --release `
+  --dart-define=ASSISTANT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/assistant `
   --dart-define=CONTACT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/contact
 ```
 
 APK output is under `build/app/outputs/flutter-apk/`; the app bundle is under `build/app/outputs/bundle/release/`.
+
+The single release APK is `build/app/outputs/flutter-apk/app-release.apk`. These commands enable live Saro and configure the contact endpoint. `--wasm` is only for web builds, not Windows or Android.
 
 ### Mobile/desktop contact-form limitation
 
