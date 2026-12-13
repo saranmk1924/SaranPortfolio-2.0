@@ -31,7 +31,7 @@ The post-Phase 5 UI refinement uses the original profile photo, a larger respons
 
 ### Phase 6 assistant setup
 
-Saro accepts typed questions and suggested prompts in both modes. Without an endpoint, it matches questions against saved portfolio answers and labels the chat offline. When the Worker is unavailable, visitors can retry or request a labeled offline answer. Flutter does not call Gemini directly. Chat history is in memory: up to 20 displayed turns, with up to four completed questions and their verified source IDs sent to the Worker for follow-ups.
+Saro accepts typed questions and suggested prompts in both modes. Without an endpoint, it matches questions against saved portfolio answers and labels the chat offline. The offline matcher tolerates a single typo in a recognizable personal project name and asks for clarification when multiple projects match. When the Worker is unavailable, visitors can retry or request a labeled offline answer. Flutter does not call Gemini directly. The complete transcript stays in memory until reset or reload. In AI mode, completed questions and their verified source IDs fit within an 8 KiB JSON history budget. When that budget fills, Flutter prioritizes the latest two completed turns and older turns citing projects named in the new question, then sends the selected turns in conversation order. The Worker independently checks the history size and source IDs.
 
 1. From the repository root, run `dart run tool/export_assistant_catalog.dart` whenever portfolio evidence changes. Check synchronization with `dart run tool/export_assistant_catalog.dart --check`.
 2. In [worker/wrangler.toml](./worker/wrangler.toml), set `GEMINI_MODEL` to a supported Gemini model that accepts structured output and set `ALLOWED_ORIGINS` to the exact frontend origin(s). The entries included by default are only for local development.
@@ -40,6 +40,8 @@ Saro accepts typed questions and suggested prompts in both modes. Without an end
 5. Run the backend tests with `node --test worker/test/*.test.mjs` (Node.js 22+) and the client tests with `flutter test`.
 
 The Worker caps request bodies and body-read duration, validates the payload, and applies both per-IP and shared provider rate limits before contacting Gemini. Cloudflare rate-limit counters are per location, not a global spend cap; configure the provider quota independently. Turnstile is not wired into this release. The provider selects fact references rather than sending its raw output to visitors. The Worker assembles verified answer segments after Gemini responds, then sends them as SSE; this is not token-by-token model streaming.
+
+The deployed AI configuration uses pinned free-tier-eligible text models: `gemini-3.1-flash-lite`, then `gemini-3.5-flash-lite` on model unavailability, 429, or a connection failure. There are at most two attempts within one 18-second deadline, and each attempt consumes the shared provider budget. Invalid output and authentication failures do not trigger switching. `GEMINI_FREE_TIER_ONLY=true` restricts model IDs to this reviewed list; it does not control Google project billing. Keep the Google project on its Free tier to prevent billable usage. Shared quotas or a Google-wide outage can affect both models; the UI still offers saved offline answers.
 Email inbox receipt was confirmed by the owner after the local Worker redirect-mode fix. Email setup has resumed with Formspree because the owner requires a free solution without a purchased domain.
 
 ### Phase 7 contact setup — free, no domain purchase

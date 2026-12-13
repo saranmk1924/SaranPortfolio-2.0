@@ -31,7 +31,15 @@ class CuratedAssistantRepository implements AssistantRepository {
       );
       return;
     }
-    final records = matchAssistantQuestion(normalized);
+    final (:records, :choices) = matchAssistantQuestion(normalized);
+    if (choices.isNotEmpty) {
+      yield (
+        text:
+            'Which project did you mean? Ask again using one of these names: ${choices.join(', ')}.',
+        sourceId: null,
+      );
+      return;
+    }
     if (records.isEmpty) {
       yield (
         text: 'I couldn’t match that to a saved answer offline. Try a suggested question or ask about a project by name.',
@@ -73,14 +81,12 @@ class WorkerAssistantRepository implements AssistantRepository {
         ..headers['accept'] = 'text/event-stream'
         ..body = jsonEncode({
           'question': question,
-          'history': [
-            for (final turn in history)
-              {'question': turn.question, 'sourceIds': turn.sourceIds},
-          ],
+          'history': [for (final turn in history) turn.toJson()],
         });
       final response = await client.send(request).timeout(_timeout);
       if (response.statusCode == 429) {
-        throw const AssistantFailure('Too many requests. Try again shortly.');
+        throw await _rateLimitFailure(response)
+            .timeout(_timeout, onTimeout: () => _workerRateLimit);
       }
       if (response.statusCode != 200 ||
           !(response.headers['content-type'] ?? '').startsWith(
@@ -149,5 +155,30 @@ class WorkerAssistantRepository implements AssistantRepository {
     } finally {
       client.close();
     }
+  }
+
+  static const _workerRateLimit = AssistantFailure(
+    'Too many requests. Try again shortly or use an offline answer.',
+  );
+
+  Future<AssistantFailure> _rateLimitFailure(
+    http.StreamedResponse response,
+  ) async {
+    final bytes = <int>[];
+    try {
+      await for (final chunk in response.stream) {
+        if (bytes.length + chunk.length > 1024) return _workerRateLimit;
+        bytes.addAll(chunk);
+      }
+      final data = jsonDecode(utf8.decode(bytes));
+      if (data is Map && data['code'] == 'assistant_provider_rate_limit') {
+        return const AssistantFailure(
+          'Live answers have reached the AI service’s rate limit. Try offline now or retry later.',
+        );
+      }
+    } on FormatException {
+      // Older Workers or an unexpected response may not supply an error code.
+    }
+    return _workerRateLimit;
   }
 }

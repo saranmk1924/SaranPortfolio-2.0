@@ -104,6 +104,42 @@ test("provider failure returns a non-streaming 503 without error details", async
   assert.doesNotMatch(await response.text(), /private/);
 });
 
+test("Gemini 429 has a public code distinct from Worker throttling", async (t) => {
+  const configured = { ...env, GEMINI_API_KEY: "test-only", GEMINI_MODEL: "gemini-test" };
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ error: { message: "private provider quota details" } }, { status: 429 }));
+  const providerLimited = await handle(request(input), configured);
+  assert.equal(providerLimited.status, 429);
+  assert.deepEqual(await providerLimited.json(), {
+    code: "assistant_provider_rate_limit",
+    error: "Live answers are temporarily rate-limited",
+  });
+
+  const workerLimited = await handle(request(input), {
+    ...configured, ASSISTANT_LIMIT: { limit: async () => ({ success: false }) },
+  });
+  assert.equal(workerLimited.status, 429);
+  assert.equal((await workerLimited.json()).code, undefined);
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
+test("accepts more than four turns but rejects history beyond its byte budget", async () => {
+  const turn = { question: "Tell me about the crypto app", sourceIds: ["crypto-research-app"] };
+  const history = Array(21).fill(turn);
+  const accepted = await handle(request({ ...input, history }), env, async (args) => {
+    assert.deepEqual(args.history, history);
+    return { status: "clarify", picks: [] };
+  });
+  assert.equal(accepted.status, 200);
+  assert.match(await accepted.text(), /Which project or portfolio topic/);
+
+  const oversized = Array(10).fill({ ...turn, question: "語".repeat(300) });
+  const rejected = await handle(request({ ...input, history: oversized }), env, async () => {
+    assert.fail("Over-budget history must not reach the selector");
+  });
+  assert.equal(rejected.status, 413);
+});
+
 test("Gemini adapter keeps the request bounded and rejects oversized or invalid output", async (t) => {
   const configured = { ...env, GEMINI_API_KEY: "test-only", GEMINI_MODEL: "gemini-test" };
   const behavior = [
@@ -117,7 +153,12 @@ test("Gemini adapter keeps the request bounded and rejects oversized or invalid 
     assert.equal(options.redirect, "error");
     assert.equal(options.headers["x-goog-api-key"], "test-only");
     assert.ok(options.signal instanceof AbortSignal);
-    assert.equal(JSON.parse(options.body).generationConfig.maxOutputTokens, 1024);
+    const body = JSON.parse(options.body);
+    assert.equal(body.generationConfig.maxOutputTokens, 1024);
+    const { evidence } = JSON.parse(body.contents[0].parts[0].text);
+    const bloc = evidence.find(record => record.id === "bloc");
+    assert.deepEqual(bloc.facts.map(fact => fact.index), [0, 1]);
+    assert.match(bloc.facts[0].text, /BLoC/);
     return behavior.shift();
   });
   for (const status of [503, 503, 200]) {
@@ -126,4 +167,55 @@ test("Gemini adapter keeps the request bounded and rejects oversized or invalid 
     assert.doesNotMatch(await response.text(), /test-only|not JSON/);
   }
   assert.equal(fetch.mock.callCount(), 3);
+});
+
+test("model outage falls back once and charges the extra provider attempt", async (t) => {
+  const calls = [];
+  let charged = 0;
+  const configured = {
+    ...env, GEMINI_API_KEY: "test-only", GEMINI_MODEL: "gemini-3.1-flash-lite",
+    GEMINI_FALLBACK_MODELS: "gemini-3.5-flash-lite", GEMINI_FREE_TIER_ONLY: "true",
+    ASSISTANT_BUDGET: { limit: async () => { charged++; return { success: true }; } },
+  };
+  t.mock.method(globalThis, "fetch", async url => {
+    calls.push(url);
+    if (calls.length === 1) return new Response(null, { status: 503 });
+    return Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{
+      text: JSON.stringify({ status: "answered", picks: [{ id: "bloc", index: 0 }] }),
+    }] } }] });
+  });
+  const result = await handle(request(input), configured);
+  assert.equal(result.status, 200);
+  assert.match(await result.text(), /BLoC/);
+  assert.match(calls[0], /gemini-3.1-flash-lite:generateContent/);
+  assert.match(calls[1], /gemini-3.5-flash-lite:generateContent/);
+  assert.equal(charged, 2);
+});
+
+test("fallback cannot exceed provider budget and paid-only models fail closed", async (t) => {
+  const configured = {
+    ...env, GEMINI_API_KEY: "test-only", GEMINI_MODEL: "gemini-3.1-flash-lite",
+    GEMINI_FALLBACK_MODELS: "gemini-3.5-flash-lite", GEMINI_FREE_TIER_ONLY: "true",
+  };
+  let charged = 0;
+  const mock = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 429 }));
+  const exhausted = await handle(request(input), {
+    ...configured,
+    ASSISTANT_BUDGET: { limit: async () => ({ success: ++charged === 1 }) },
+  });
+  assert.equal(exhausted.status, 429);
+  assert.equal(mock.mock.callCount(), 1);
+  const forbidden = await handle(request(input), { ...configured, GEMINI_MODEL: "gemini-pro" });
+  assert.equal(forbidden.status, 503);
+  assert.equal(mock.mock.callCount(), 1);
+});
+
+test("authentication errors never trigger model switching", async (t) => {
+  const mock = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 403 }));
+  const result = await handle(request(input), {
+    ...env, GEMINI_API_KEY: "test-only", GEMINI_MODEL: "gemini-3.1-flash-lite",
+    GEMINI_FALLBACK_MODELS: "gemini-3.5-flash-lite", GEMINI_FREE_TIER_ONLY: "true",
+  });
+  assert.equal(result.status, 503);
+  assert.equal(mock.mock.callCount(), 1);
 });

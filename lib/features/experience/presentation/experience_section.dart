@@ -14,6 +14,35 @@ class ExperienceSection extends StatelessWidget {
     bottomSpacing: 12,
     child: Column(
       children: [
+        for (final role in professionalRoles)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 6,
+              children: [
+                Text(
+                  role.company,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                Text(
+                  role.company == 'Virtusa'
+                      ? '${role.role} · ${role.dates}'
+                      : '${role.role}\n${role.dates}',
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                for (final contribution in role.contributions)
+                  Text(
+                    contribution,
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
         for (final (index, project) in professionalProjects.indexed)
           RevealOnEntry(
             child: HoverLift(
@@ -53,11 +82,48 @@ class _ExperienceRow extends StatelessWidget {
         ),
       ],
     );
-    final description = Text(
-      project.description,
-      style: theme.textTheme.bodyLarge?.copyWith(
-        color: theme.colorScheme.onSurfaceVariant,
-      ),
+    final description = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          project.description,
+          style: theme.textTheme.bodyLarge?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        if (professionalProjectDetails[project.name] case final details?)
+          ExpansionTile(
+            key: PageStorageKey<String>('professional-details-${project.name}'),
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: EdgeInsets.zero,
+            shape: const Border(),
+            collapsedShape: const Border(),
+            minTileHeight: 40,
+            title: Text(
+              'Contributions & implementation',
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            children: [
+              for (final (index, detail) in details.indexed)
+                Padding(
+                  padding: EdgeInsets.only(
+                    bottom: index == details.length - 1 ? 0 : 10,
+                  ),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      detail,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+      ],
     );
     return DecoratedBox(
       decoration: BoxDecoration(

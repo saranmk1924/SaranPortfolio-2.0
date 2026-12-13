@@ -18,6 +18,15 @@ const message = (
 );
 
 void main() {
+  test('accepted submission completes successfully', () async {
+    final repository = WorkerContactRepository(
+      Uri.parse('https://worker.example.test/contact'),
+      createClient: () =>
+          MockClient((_) async => http.Response('{"ok":true}', 202)),
+    );
+    await repository.send(message, '123');
+  });
+
   test(
     'retains Formspree and Worker limit results in the data layer',
     () async {
@@ -150,11 +159,14 @@ void main() {
       await tester.ensureVisible(submit);
       await tester.tap(submit);
       await tester.pump();
-      expect(find.text('Your message was submitted.'), findsOneWidget);
-      repository.result.completeError(const ContactFailure('Over limit'));
+      expect(find.text('Sending your message…'), findsOneWidget);
+      expect(find.text('Your message was submitted.'), findsNothing);
+      repository.result.completeError(
+        const ContactFailure('Connection failed'),
+      );
       await tester.pumpAndSettle();
-      expect(find.text('Your message was submitted.'), findsOneWidget);
-      expect(find.text('Over limit'), findsNothing);
+      expect(find.text('Your message was submitted.'), findsNothing);
+      expect(find.text('Connection failed'), findsOneWidget);
       expect(find.text(message.message), findsOneWidget);
 
       repository.result = Completer<void>();
@@ -165,6 +177,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Your message was submitted.'), findsOneWidget);
       expect(find.text(message.message), findsNothing);
+      for (final field in tester.widgetList<TextFormField>(inputs)) {
+        expect(field.controller!.text, isEmpty);
+      }
     },
   );
 }

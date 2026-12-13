@@ -1,10 +1,12 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../domain/assistant_history.dart';
 import '../domain/assistant_repository.dart';
 
 const assistantQuestionLimit = 500;
 
 typedef ChatTurn = ({
+  int id,
   String question,
   List<AnswerPart> parts,
   bool offline,
@@ -12,11 +14,17 @@ typedef ChatTurn = ({
 });
 
 class AssistantState {
-  const AssistantState({this.turns = const [], this.busy = false, this.error});
+  const AssistantState({
+    this.turns = const [],
+    this.busy = false,
+    this.error,
+    this.historyTrimmed = false,
+  });
 
   final List<ChatTurn> turns;
   final bool busy;
   final String? error;
+  final bool historyTrimmed;
 }
 
 sealed class AssistantEvent {
@@ -46,6 +54,7 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
   final AssistantRepository _repository;
   final AssistantRepository? offlineRepository;
   int _conversation = 0;
+  int _nextTurnId = 0;
   bool _hasOpenedChat = false;
 
   bool get isLive => _repository.isLive;
@@ -78,12 +87,9 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
       ResetAssistant() => ('', previous),
     };
     if (question.isEmpty || question.length > assistantQuestionLimit) return;
-    final bounded = retained.length > 19
-        ? retained.sublist(retained.length - 19)
-        : retained;
-    final completed = bounded.where((turn) => turn.completed).toList();
-    final history = completed
-        .skip(completed.length > 4 ? completed.length - 4 : 0)
+    final turnId = _nextTurnId++;
+    final completed = retained
+        .where((turn) => turn.completed)
         .map(
           (turn) => (
             question: turn.question,
@@ -96,14 +102,18 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
           ),
         )
         .toList();
+    final history = repository.isLive
+        ? selectAssistantHistory(question, completed)
+        : const <AssistantContext>[];
     final parts = <AnswerPart>[];
     void update({required bool busy, String? error}) {
       if (conversation != _conversation || emit.isDone) return;
       emit(
         AssistantState(
           turns: [
-            ...bounded,
+            ...retained,
             (
+              id: turnId,
               question: question,
               parts: error == null ? List.unmodifiable(parts) : const [],
               offline: !repository.isLive,
@@ -112,6 +122,8 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
           ],
           busy: busy,
           error: error,
+          historyTrimmed:
+              repository.isLive && history.length < completed.length,
         ),
       );
     }

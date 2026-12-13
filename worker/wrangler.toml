@@ -1,13 +1,15 @@
 name = "saran-portfolio-assistant"
 main = "src/index.mjs"
 compatibility_date = "2026-12-01"
+compatibility_flags = ["fetch_redirect_error"]
 
 [vars]
 CONTACT_PROVIDER = "formspree"
 FORMSPREE_ENDPOINT = "https://formspree.io/f/mljnjdqj"
-ALLOWED_ORIGINS = "http://localhost:8767,http://127.0.0.1:8767,http://localhost:8772,http://127.0.0.1:8772,https://saranportfolio1924.web.app,https://saranportfolio1924.firebaseapp.com"
-# Configure a Gemini model available to your server-side API project.
-GEMINI_MODEL = ""
+ALLOWED_ORIGINS = "http://localhost:8767,http://127.0.0.1:8767,http://localhost:8772,http://127.0.0.1:8772,https://saranportfolio1924.web.app,https://saranportfolio1924.firebaseapp.com,https://saranportfolio1924--saro-ai-review-j3dqatio.web.app"
+GEMINI_MODEL = "gemini-3.1-flash-lite"
+GEMINI_FALLBACK_MODELS = "gemini-3.5-flash-lite"
+GEMINI_FREE_TIER_ONLY = "true"
 
 [[ratelimits]]
 name = "ASSISTANT_LIMIT"

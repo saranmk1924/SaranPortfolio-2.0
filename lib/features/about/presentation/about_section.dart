@@ -16,6 +16,7 @@ class AboutSection extends StatelessWidget {
     );
     return SectionFrame(
       title: 'About Me',
+      bottomSpacing: 12,
       child: Align(
         alignment: Alignment.centerLeft,
         child: ConstrainedBox(
@@ -31,6 +32,31 @@ class AboutSection extends StatelessWidget {
                     child: Text(paragraph, style: style),
                   ),
                 ),
+              ExpansionTile(
+                key: const PageStorageKey<String>('education-training-details'),
+                tilePadding: EdgeInsets.zero,
+                title: Text(
+                  'Education',
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: theme.colorScheme.onSurface,
+                  ),
+                ),
+                childrenPadding: EdgeInsets.zero,
+                shape: const Border(),
+                collapsedShape: const Border(),
+                children: [
+                  for (final (index, fact) in educationFacts.indexed)
+                    Padding(
+                      padding: EdgeInsets.only(
+                        bottom: index == educationFacts.length - 1 ? 0 : 10,
+                      ),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(fact, style: style),
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
         ),

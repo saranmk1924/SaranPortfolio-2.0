@@ -195,10 +195,41 @@ git status
 git add -A
 git diff --cached --stat
 git commit -m "type: describe the change"
-git push origin main
+git push origin feature/saro-assistant
 ```
 
 Review `git diff --cached` for secrets before committing. Do not commit `.env` files, API keys, Turnstile Secret Keys, or Cloudflare credentials.
+
+Stay on `feature/saro-assistant` throughout Saro development. Do not merge into `main` without explicit approval.
+
+## 14. Live Gemini secret and AI-enabled Wasm preview
+
+The Gemini key stays in the Worker, never in Flutter build defines or browser code. From `worker/`, these are the commands used to upload the existing ignored `.dev.vars` key without printing it, then deploy:
+
+```powershell
+node --env-file=.dev.vars -e "const key=process.env.GEMINI_API_KEY;if(!key)process.exit(1);process.stdout.write(key)" | npx.cmd --yes wrangler secret put GEMINI_API_KEY
+npx.cmd --yes wrangler secret list --format json
+npx.cmd --yes wrangler deploy
+```
+
+The secret-list command lists names, not secret values. Alternatively, `npx.cmd wrangler secret put GEMINI_API_KEY` accepts a key interactively. Never commit `.dev.vars`.
+
+Model configuration lives in [wrangler.toml](../worker/wrangler.toml): primary `gemini-3.1-flash-lite`, fallback `gemini-3.5-flash-lite`. The allowlist restricts configured models; it does not disable billing in Google. Keep the Google project on the free tier.
+
+From the repository root, build with BOTH live endpoints so AI and the email form are enabled:
+
+```powershell
+flutter build web --wasm --release --dart-define=ASSISTANT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/assistant --dart-define=CONTACT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/contact
+firebase.cmd hosting:channel:deploy saro-ai-review --expires 1d --project saranportfolio1924
+```
+
+This deploys only the review channel, not the main site. The initial review used the same build flags with a temporary output directory and `--config` pointing to a temporary Firebase config whose `hosting.public` pointed to that directory. The commands above use the normal `build/web` destination.
+
+Add the exact preview origin to Worker `ALLOWED_ORIGINS`, then redeploy the Worker. Separately authorize the preview hostname in the Cloudflare Turnstile widget settings for contact-form verification; Worker CORS does not authorize Turnstile hostnames.
+
+Turnstile starts once on page load so verification can finish before submission. A valid token is reused; expired or failed checks restart once on an explicit submission. After a submission the next token is prepared. Automatic failure retry remains disabled, preventing an endless background retry loop. Run `node --test test/turnstile_lifecycle_test.cjs` to check this lifecycle. The UI shows sending while pending, success and cleared fields after acceptance, and an error with the draft retained on failure. Monthly over-limit submissions accepted by Formspree use the same success path; a generic 429 is not proof of acceptance. Verify acceptance in Network and Formspree.
+
+After approval of the review, rebuild using both endpoints above and use the production command in section 11. This does not require merging the feature branch into `main`.
 
 ## Why the Worker was added
 

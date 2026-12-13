@@ -1,9 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
-
-import 'dart:async';
-
+import 'package:flutter/gestures.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
@@ -11,11 +11,66 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saran_portfolio/core/di/dependencies.dart';
 import 'package:saran_portfolio/features/assistant/data/assistant_repositories.dart';
+import 'package:saran_portfolio/features/assistant/domain/assistant_history.dart';
 import 'package:saran_portfolio/features/assistant/domain/assistant_repository.dart';
 import 'package:saran_portfolio/features/assistant/presentation/assistant_bloc.dart';
+import 'package:saran_portfolio/features/assistant/presentation/assistant_dialog.dart';
 import 'package:saran_portfolio/portfolio_app.dart';
 
 void main() {
+  testWidgets('mouse wheel can read older chat without bottom anchoring', (
+    tester,
+  ) async {
+    final bloc = AssistantBloc(const CuratedAssistantRepository());
+    addTearDown(bloc.close);
+    for (var i = 0; i < 8; i++) {
+      final completed = bloc.stream.firstWhere(
+        (state) =>
+            !state.busy &&
+            state.turns.length == i + 1 &&
+            state.turns.last.completed,
+      );
+      bloc.add(const AskAssistant('Explain RevoRacers'));
+      await completed;
+    }
+    await tester.pumpWidget(
+      BlocProvider.value(
+        value: bloc,
+        child: const MaterialApp(
+          home: Scaffold(floatingActionButton: AssistantLauncher()),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('Ask Saro'));
+    await tester.pumpAndSettle();
+    final list = find.descendant(
+      of: find.byType(Dialog),
+      matching: find.byType(ListView),
+    );
+    final controller = tester.widget<ListView>(list).controller!;
+    controller.jumpTo(controller.position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    final bottom = controller.offset;
+    await tester.sendEventToBinding(
+      PointerScrollEvent(
+        position: tester.getCenter(list),
+        scrollDelta: const Offset(0, -450),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(controller.offset, lessThan(bottom - 100));
+    final reading = controller.offset;
+    await tester.pump(const Duration(seconds: 1));
+    expect(controller.offset, closeTo(reading, 1));
+    await tester.sendEventToBinding(
+      PointerScrollEvent(
+        position: tester.getCenter(list),
+        scrollDelta: const Offset(0, -10000),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(controller.offset, closeTo(0, 1));
+  });
   setUp(() {
     final dispatcher =
         TestWidgetsFlutterBinding.ensureInitialized().platformDispatcher;
@@ -23,6 +78,46 @@ void main() {
       reduceMotion: true,
     );
     addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+  });
+
+  test(
+    'offline answers tolerate one typo in a recognized project name',
+    () async {
+      const repository = CuratedAssistantRepository();
+      for (final (question, expected) in [
+        ('Tell me about the Crypto Reserch App', 'crypto-research-app'),
+        ('How does Offline Ntoes sync?', 'offline-notes-app'),
+        ('Explain the Cryptto Research App', 'crypto-research-app'),
+        ('Tell me about Offlina Notes', 'offline-notes-app'),
+      ]) {
+        expect(
+          (await repository.answer(question, []).single).sourceId,
+          expected,
+        );
+      }
+    },
+  );
+
+  test('offline typo matching does not guess among several projects', () async {
+    const repository = CuratedAssistantRepository();
+    final ambiguous = await repository
+        .answer('Was it Crypto Reserch or Offline Ntoes?', [])
+        .single;
+    expect(ambiguous.sourceId, isNull);
+    expect(ambiguous.text, contains('Which project did you mean?'));
+    expect(ambiguous.text, contains('Crypto Research App'));
+    expect(ambiguous.text, contains('Offline Notes App'));
+
+    final unrelated = await repository
+        .answer('Who painted the Mona Lisa?', [])
+        .single;
+    expect(unrelated.sourceId, isNull);
+    expect(unrelated.text, contains('saved answer offline'));
+
+    final unsupported = await repository
+        .answer('What salary did the Crypto Reserch App pay?', [])
+        .single;
+    expect(unsupported.sourceId, isNull);
   });
 
   test('curated contact answer follows the current public footer', () async {
@@ -120,6 +215,32 @@ void main() {
     );
   });
 
+  test('distinguishes provider quota from a Worker rate limit', () async {
+    for (final (body, expected) in [
+      (
+        '{"code":"assistant_provider_rate_limit","error":"internal quota details"}',
+        'Live answers have reached the AI service’s rate limit.',
+      ),
+      ('{"error":"Try again shortly"}', 'Too many requests.'),
+      ('not JSON', 'Too many requests.'),
+    ]) {
+      final repository = WorkerAssistantRepository(
+        Uri.parse('https://example.test/assistant'),
+        createClient: () => MockClient((_) async => http.Response(body, 429)),
+      );
+      await expectLater(
+        repository.answer('Question', []),
+        emitsError(
+          isA<AssistantFailure>().having(
+            (error) => error.message,
+            'message',
+            startsWith(expected),
+          ),
+        ),
+      );
+    }
+  });
+
   test('retry replaces the failed turn and keeps one question', () async {
     final repository = _OnceFailingRepository();
     final bloc = AssistantBloc(repository);
@@ -138,7 +259,7 @@ void main() {
   });
 
   test(
-    'bounds the transcript and sends four completed source contexts',
+    'keeps every visible turn and sends all completed history that fits',
     () async {
       final repository = _ContextRepository();
       final bloc = AssistantBloc(repository);
@@ -148,14 +269,48 @@ void main() {
         bloc.add(AskAssistant('Question $i'));
         await finished;
       }
-      expect(bloc.state.turns, hasLength(20));
+      expect(bloc.state.turns, hasLength(22));
       expect(repository.history.map((turn) => turn.question), [
-        'Question 17',
-        'Question 18',
-        'Question 19',
-        'Question 20',
+        for (var i = 0; i < 21; i++) 'Question $i',
       ]);
       expect(repository.history.last.sourceIds, ['bloc']);
+      expect(bloc.state.historyTrimmed, isFalse);
+    },
+  );
+
+  test(
+    'over-budget history keeps the recent turns and recalls named projects',
+    () {
+      final crypto = (
+        question: 'How did he protect the upstream key? ${'語' * 300}',
+        sourceIds: const ['crypto-research-app'],
+      );
+      final history = [
+        crypto,
+        for (var i = 0; i < 40; i++)
+          (question: '$i ${'語' * 300}', sourceIds: ['offline-notes-app']),
+      ];
+      final selected = selectAssistantHistory(
+        'Why did Crypto Research use a Worker?',
+        history,
+      );
+      expect(selected.first, crypto);
+      expect(
+        selected.sublist(selected.length - 2),
+        history.sublist(history.length - 2),
+      );
+      expect(selected.length, lessThan(history.length));
+      expect(
+        utf8
+            .encode(jsonEncode(selected.map((turn) => turn.toJson()).toList()))
+            .length,
+        lessThanOrEqualTo(assistantHistoryBudgetBytes),
+      );
+      final matched = selectAssistantHistory(
+        'How does Offline Notes sync?',
+        history,
+      );
+      expect(matched, isNot(contains(crypto)));
     },
   );
 
@@ -225,6 +380,52 @@ void main() {
     await tester.pump(const Duration(minutes: 1));
     expect(find.byTooltip('Ask Saro'), findsOneWidget);
     expect(teaser, findsNothing);
+  });
+
+  testWidgets('live answer shimmers, types, then becomes selectable', (
+    tester,
+  ) async {
+    tester.binding.platformDispatcher.clearAccessibilityFeaturesTestValue();
+    final pause = Completer<void>();
+    final bloc = AssistantBloc(_ContextRepository(pause: pause));
+    addTearDown(bloc.close);
+    await tester.pumpWidget(
+      BlocProvider.value(
+        value: bloc,
+        child: const MaterialApp(
+          home: Scaffold(floatingActionButton: AssistantLauncher()),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('Ask Saro'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    bloc.add(const AskAssistant('What is BLoC?'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 30));
+    final shimmer = find.descendant(
+      of: find.byType(Dialog),
+      matching: find.byType(ShaderMask),
+    );
+    expect(shimmer, findsOneWidget);
+
+    pause.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 30));
+    expect(shimmer, findsNothing);
+    expect(find.text('BLoC i'), findsOneWidget);
+    expect(find.byTooltip('Copy answer'), findsNothing);
+
+    await tester.pump(const Duration(milliseconds: 750));
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is SelectableText &&
+            widget.data == 'BLoC is used for state management.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Copy answer'), findsOneWidget);
   });
 
   for (final width in [390.0, 1440.0]) {
@@ -297,7 +498,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.byTooltip('Send question'));
       await tester.pumpAndSettle();
-      expect(find.text('Saro · Offline answer'), findsOneWidget);
+      expect(find.text('Offline answer'), findsOneWidget);
       expect(find.byTooltip('Copy answer'), findsOneWidget);
       final messenger = tester.binding.defaultBinaryMessenger;
       String? copied;

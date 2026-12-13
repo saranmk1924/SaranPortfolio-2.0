@@ -1,5 +1,5 @@
 import catalog from "./catalog.json" with { type: "json" };
-import { selectWithGemini } from "./gemini.mjs";
+import { GeminiRateLimit, selectWithGemini } from "./gemini.mjs";
 import { ContactProviderFailure, sendContact, validateContact } from "./contact.mjs";
 
 const byId = new Map(catalog.evidence.map(record => [record.id, record]));
@@ -53,6 +53,7 @@ const shortReplies = {
   greeting: "Hi, I’m Saro. Ask me about Saran’s projects, skills, or contact options.",
   thanks: "You’re welcome. What else would you like to explore?",
   unrelated: "I’m here to help you explore Saran’s portfolio. Try asking about a project or skill.",
+  clarify: "Which project or portfolio topic do you mean?",
   undocumented: catalog.undocumented,
 };
 
@@ -163,9 +164,13 @@ export async function handle(request, env, select = selectWithGemini, send = sen
     }
   }
   if (!validQuestion(input?.question) ||
-      !Array.isArray(input.history) || input.history.length > 4 ||
+      !Array.isArray(input.history) ||
       !input.history.every(validContext)) {
     return asJson(400, { error: "Invalid question or conversation history" }, headers);
+  }
+  // Match Flutter's history budget independently of the overall body cap.
+  if (new TextEncoder().encode(JSON.stringify(input.history)).byteLength > 8 * 1024) {
+    return asJson(413, { error: "Conversation history is too large" }, headers);
   }
 
   const question = input.question.trim();
@@ -185,7 +190,13 @@ export async function handle(request, env, select = selectWithGemini, send = sen
       evidence: catalog.evidence,
     });
     return answerStream(renderSelection(selection), headers);
-  } catch {
+  } catch (error) {
+    if (error instanceof GeminiRateLimit) {
+      return asJson(429, {
+        code: "assistant_provider_rate_limit",
+        error: "Live answers are temporarily rate-limited",
+      }, headers);
+    }
     return asJson(503, { error: "Assistant is temporarily unavailable" }, headers);
   }
 }

@@ -1,6 +1,95 @@
 {
   "evidence": [
     {
+      "id": "career",
+      "title": "Employment & internship",
+      "facts": [
+        "Saran is based in Chennai.",
+        "Revolution Games Private Limited: Junior Software Engineer (Flutter Developer); September 2024 – February 2026. Built responsive cross-platform interfaces with Flutter and Dart, integrated RESTful APIs, and used BLoC for maintainable state management. Worked with Firebase hosting and web deployment, performance optimization, testing, debugging, and cross-functional teams.",
+        "Virtusa: AWS Cloud Intern; January 2023 – April 2023. Gained introductory exposure to cloud computing during the internship."
+      ]
+    },
+    {
+      "id": "education",
+      "title": "Education",
+      "facts": [
+        "Bachelor of Engineering in Computer Science and Engineering, RMK College of Engineering and Technology, Chennai; August 2019 – April 2023; CGPA 8.61.",
+        "Class 12, Velammal Matriculation Higher Secondary School, Chennai; March 2018 – March 2019; 79.83%.",
+        "Class 10, Sri Ram Dayal Khemka Vivekananda Vidyalaya Junior College, Chennai; March 2016 – March 2017; CGPA 9.2."
+      ]
+    },
+    {
+      "id": "last-ctc",
+      "title": "Last drawn CTC",
+      "facts": [
+        "Saran’s last drawn CTC was ₹3 lakh per annum (3 LPA)."
+      ]
+    },
+    {
+      "id": "expected-ctc",
+      "title": "Expected CTC",
+      "facts": [
+        "Saran’s expected CTC is ₹5 lakh per annum (5 LPA)."
+      ]
+    },
+    {
+      "id": "availability",
+      "title": "Joining availability",
+      "facts": [
+        "Saran is an immediate joiner and is available to start immediately."
+      ]
+    },
+    {
+      "id": "professional-revoracers",
+      "title": "RevoRacers",
+      "facts": [
+        "RevoRacers uses Flutter · BLoC. Tournament creation, fixture generation and scheduling, organizer and player workflows, team management, leaderboards, statistics, and localization.",
+        "A competitive car-racing tournament platform with separate Organizer (Admin Panel) and Player (Public App) applications.",
+        "Organizer contributions: tournament creation and management, fixture generation and scheduling, a registration dashboard to approve or reject players and teams, and structured admin workflows using BLoC.",
+        "Player contributions: joining teams, team-owner approval or rejection of player invites, accepting team invitations, and getting or updating player profiles.",
+        "Built dynamic language switching, leaderboard/points/statistics displays, upcoming and completed fixtures, and a Gmail-style team messaging interface.",
+        "Integrated the Flutter application with a Unity-based game engine for real-time tournament connectivity."
+      ]
+    },
+    {
+      "id": "professional-p3-reporting-tool",
+      "title": "P3 Reporting Tool",
+      "facts": [
+        "P3 Reporting Tool uses Flutter · BLoC. A structured document and template editor with text, images, links, tables, and real-time arithmetic calculations.",
+        "A dynamic reporting and template tool comparable to Word and Excel document workflows.",
+        "Mapped text, images, links, dates, and tables from a right-side property panel into the main document area.",
+        "Implemented addition, subtraction, multiplication, and division across table rows and columns with real-time updates; used BLoC for state management."
+      ]
+    },
+    {
+      "id": "professional-rg-workspace",
+      "title": "RG Workspace",
+      "facts": [
+        "RG Workspace uses Flutter · setState · REST APIs. Employee leave and permission workflows, task CRUD, and admin approvals and rejections.",
+        "Built leave applications and status views, with admin or lead approval, rejection, editing, and deletion of leave requests.",
+        "Implemented responsive Flutter forms with validation and user feedback, and REST APIs for leave submission, retrieval, and status updates."
+      ]
+    },
+    {
+      "id": "professional-endraw",
+      "title": "Endraw",
+      "facts": [
+        "Endraw uses Flutter. A Canva-inspired design platform with authentication and admin tools for managing templates and categories.",
+        "Implemented Login, Forgot Password, and Sign Up interfaces integrated with backend APIs.",
+        "Built admin template and category modules with add, edit, delete, and fetch operations, maintaining consistent interfaces across screens."
+      ]
+    },
+    {
+      "id": "professional-appstudio",
+      "title": "AppStudio",
+      "facts": [
+        "AppStudio uses Flutter · BLoC · Drift. Project and template creation, an Express Builder workflow, and offline persistence for complex UI state.",
+        "Contributed to My Projects with add, edit, delete, and project listing features.",
+        "Worked on Express Builder onboarding: project type selection, template listing, and page selection.",
+        "Used BLoC for complex UI states and asynchronous operations. The resume described the project as in development at that time; its current delivery status is not documented."
+      ]
+    },
+    {
       "id": "work",
       "title": "Personal projects",
       "facts": [
@@ -31,7 +120,7 @@
       "id": "backend",
       "title": "Backend and APIs",
       "facts": [
-        "The portfolio lists Firebase, REST APIs, the Gemini API, Cloudflare, and AWS.",
+        "The portfolio lists Firebase, REST APIs, the Gemini API, and Cloudflare.",
         "Crypto Research App and Saran AI Assistant use a Cloudflare Workers proxy. Offline Notes App uses a MockAPI.io REST API."
       ]
     },
@@ -43,7 +132,7 @@
         "Cross-platform: Flutter.",
         "State & storage: BLoC, Hive.",
         "Backend & APIs: Firebase, REST APIs, Gemini API.",
-        "Cloud & tooling: Cloudflare, AWS, Git.",
+        "Cloud & tooling: Cloudflare, Git.",
         "Languages & web: Dart, Java, HTML, CSS."
       ]
     },
@@ -105,6 +194,15 @@
     ],
     "Which backend technologies has he used?": [
       "backend"
+    ],
+    "What was Saran’s last drawn CTC?": [
+      "last-ctc"
+    ],
+    "What is Saran’s expected CTC?": [
+      "expected-ctc"
+    ],
+    "What is Saran’s notice period?": [
+      "availability"
     ],
     "How does Offline Notes synchronize?": [
       "offline-notes-app"

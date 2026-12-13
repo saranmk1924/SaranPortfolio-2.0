@@ -35,7 +35,7 @@ class WorkerContactRepository implements ContactRepository {
     if (kIsWeb && (turnstileToken == null || turnstileToken.isEmpty)) {
       client.close();
       throw const ContactFailure(
-        'Security verification is still loading. Please wait a moment and retry.',
+        'Security verification could not complete. Please allow the security check, disable blockers for this page, and retry.',
       );
     }
     try {

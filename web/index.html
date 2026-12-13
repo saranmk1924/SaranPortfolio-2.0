@@ -95,14 +95,22 @@
   <div id="turnstile-widget" aria-hidden="true"></div>
   <script>
     window.portfolioTurnstileToken = '';
+    window.portfolioTurnstileRequested = false;
+    window.portfolioTurnstileError = null;
+    window.preparePortfolioTurnstile = function () {
+      if (!window.portfolioTurnstileToken && !window.portfolioTurnstileRequested) {
+        window.refreshPortfolioTurnstile();
+      }
+    };
     window.getPortfolioTurnstileToken = function () {
       return window.portfolioTurnstileToken || null;
     };
     window.refreshPortfolioTurnstile = function () {
       window.portfolioTurnstileToken = '';
+      window.portfolioTurnstileError = null;
+      window.portfolioTurnstileRequested = true;
       if (window.turnstile && window.portfolioTurnstileWidgetId !== null) {
         window.turnstile.reset(window.portfolioTurnstileWidgetId);
-        window.turnstile.execute(window.portfolioTurnstileWidgetId);
       }
     };
     window.portfolioTurnstileWidgetId = null;
@@ -110,12 +118,28 @@
       if (!window.turnstile || window.portfolioTurnstileWidgetId !== null) return;
       window.portfolioTurnstileWidgetId = window.turnstile.render('#turnstile-widget', {
         sitekey: '0x4AAAAAAGqnPJzYaWNctjHs',
-        size: 'invisible',
+        size: 'normal',
+        execution: 'render',
+        retry: 'never',
+        'refresh-expired': 'manual',
+        'refresh-timeout': 'manual',
         appearance: 'interaction-only',
-        callback: function (token) { window.portfolioTurnstileToken = token; },
-        'expired-callback': function () { window.portfolioTurnstileToken = ''; },
-        'error-callback': function () { window.portfolioTurnstileToken = ''; }
+        callback: function (token) {
+          window.portfolioTurnstileToken = token;
+          window.portfolioTurnstileError = null;
+        },
+        'expired-callback': function () {
+          window.portfolioTurnstileToken = '';
+          window.portfolioTurnstileRequested = false;
+        },
+        'error-callback': function (code) {
+          window.portfolioTurnstileToken = '';
+          window.portfolioTurnstileError = String(code);
+          window.portfolioTurnstileRequested = false;
+          return true;
+        }
       });
+      window.portfolioTurnstileRequested = true;
     };
   </script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onPortfolioTurnstileLoad&render=explicit" async defer></script>

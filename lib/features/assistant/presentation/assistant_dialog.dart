@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/services.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -265,10 +267,34 @@ class _AssistantDialog extends StatefulWidget {
 }
 
 class _AssistantDialogState extends State<_AssistantDialog> {
+  late final int _lastTurnOnOpen;
+
+  @override
+  void initState() {
+    super.initState();
+    // Capture this before the first request so reopening never replays answers.
+    final turns = context.read<AssistantBloc>().state.turns;
+    _lastTurnOnOpen = turns.isEmpty ? -1 : turns.last.id;
+  }
+
   late final _input = TextEditingController()..addListener(_followComposerEnd);
   final _inputFocus = FocusNode();
   final _inputScroll = ScrollController();
   final _scroll = ScrollController();
+  bool _followLatest = true;
+
+  bool _trackTranscriptScroll(ScrollNotification notification) {
+    if (notification.depth != 0) return false;
+    if (notification is UserScrollNotification &&
+        notification.direction == ScrollDirection.forward) {
+      _followLatest = false;
+    } else if (notification is ScrollUpdateNotification &&
+        (notification.scrollDelta ?? 0) > 0 &&
+        notification.metrics.extentAfter <= 0.5) {
+      _followLatest = true;
+    }
+    return false;
+  }
 
   bool get _caretAtComposerEnd {
     final value = _input.value;
@@ -307,18 +333,9 @@ class _AssistantDialogState extends State<_AssistantDialog> {
         bloc.state.busy) {
       return;
     }
+    _followLatest = true;
     bloc.add(AskAssistant(text));
     _input.clear();
-  }
-
-  void _followLatest(AssistantState state) {
-    final atEnd = !_scroll.hasClients || _scroll.position.extentAfter < 80;
-    if (!atEnd || state.turns.isEmpty) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _scroll.hasClients) {
-        _scroll.jumpTo(_scroll.position.maxScrollExtent);
-      }
-    });
   }
 
   @override
@@ -410,96 +427,146 @@ class _AssistantDialogState extends State<_AssistantDialog> {
                 ),
               ),
             ),
+            if (isLive)
+              BlocSelector<AssistantBloc, AssistantState, bool>(
+                selector: (state) => state.historyTrimmed,
+                builder: (context, trimmed) {
+                  if (!trimmed) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                    child: Text(
+                      'The full chat is visible. Saro uses selected earlier messages for this reply.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  );
+                },
+              ),
             const SizedBox(height: 10),
             const Divider(height: 1, indent: 16, endIndent: 16),
             Expanded(
-              child: BlocConsumer<AssistantBloc, AssistantState>(
-                listener: (_, state) => _followLatest(state),
-                builder: (context, state) {
-                  if (state.turns.isEmpty) {
-                    return ListView(
-                      controller: _scroll,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      children: [
-                        const SizedBox(height: 16),
-                        Text(
-                          'Hi, I’m Saro.',
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                        const Padding(
-                          padding: EdgeInsets.only(top: 8, bottom: 20),
-                          child: Text(
-                            'Explore Saran’s projects, Flutter experience, or ways to get in touch. Type a question or start here.',
-                          ),
-                        ),
-                        for (final question in suggestedQuestions.keys.take(4))
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: OutlinedButton(
-                                style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 12,
-                                  ),
-                                  minimumSize: const Size(48, 44),
-                                ),
-                                onPressed: () => _send(question),
-                                child: Text(question),
-                              ),
-                            ),
-                          ),
-                      ],
-                    );
+              child: Listener(
+                onPointerSignal: (event) {
+                  if (event is PointerScrollEvent && event.scrollDelta.dy < 0) {
+                    _followLatest = false;
                   }
-                  return ListView.builder(
-                    controller: _scroll,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    itemCount: state.turns.length + 1,
-                    itemBuilder: (context, index) {
-                      if (index < state.turns.length) {
-                        return _TranscriptTurn(turn: state.turns[index]);
-                      }
-                      if (state.busy) {
-                        return Semantics(
-                          liveRegion: true,
-                          child: const Padding(
-                            padding: EdgeInsets.all(10),
-                            child: Text('Preparing an answer…'),
-                          ),
-                        );
-                      }
-                      final error = state.error;
-                      if (error == null) return const SizedBox.shrink();
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Semantics(liveRegion: true, child: Text(error)),
-                          TextButton(
-                            onPressed: () => context.read<AssistantBloc>().add(
-                              const RetryAssistant(),
-                            ),
-                            child: const Text('Retry'),
-                          ),
-                          if (isLive)
-                            TextButton(
-                              onPressed: () => context
-                                  .read<AssistantBloc>()
-                                  .add(const RetryAssistant(offline: true)),
-                              child: const Text('Try offline'),
-                            ),
-                        ],
-                      );
-                    },
-                  );
                 },
+                onPointerDown: (_) => _followLatest = false,
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: _trackTranscriptScroll,
+                  child: RawScrollbar(
+                    controller: _scroll,
+                    thumbVisibility: true,
+                    interactive: true,
+                    thickness: 7,
+                    crossAxisMargin: 4,
+                    mainAxisMargin: 3,
+                    radius: const Radius.circular(8),
+                    thumbColor: colors.primary.withValues(alpha: 0.75),
+                    child: ScrollConfiguration(
+                      behavior: ScrollConfiguration.of(context)
+                          .copyWith(scrollbars: false),
+                      child: BlocBuilder<AssistantBloc, AssistantState>(
+                        builder: (context, state) {
+                          if (state.turns.isEmpty) {
+                            return ListView(
+                              controller: _scroll,
+                              physics: const ClampingScrollPhysics(),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
+                              children: [
+                                const SizedBox(height: 16),
+                                Text(
+                                  'Hi, I’m Saro.',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall,
+                                ),
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 8, bottom: 20),
+                                  child: Text(
+                                    'Explore Saran’s projects, Flutter experience, or ways to get in touch. Type a question or start here.',
+                                  ),
+                                ),
+                                for (final question
+                                    in suggestedQuestions.keys.take(7))
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 10),
+                                    child: Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: OutlinedButton(
+                                        style: OutlinedButton.styleFrom(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 14,
+                                            vertical: 12,
+                                          ),
+                                          minimumSize: const Size(48, 44),
+                                        ),
+                                        onPressed: () => _send(question),
+                                        child: Text(question),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            );
+                          }
+                          return ListView.builder(
+                            controller: _scroll,
+                            physics: _ChatScrollPhysics(
+                              shouldFollow: () => _followLatest,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                            itemCount: state.turns.length + 1,
+                            itemBuilder: (context, index) {
+                              if (index < state.turns.length) {
+                                final turn = state.turns[index];
+                                final latest = index == state.turns.length - 1;
+                                return _TranscriptTurn(
+                                  key: ValueKey(turn.id),
+                                  turn: turn,
+                                  waiting:
+                                      latest &&
+                                      state.busy &&
+                                      turn.parts.isEmpty,
+                                  animate: latest && turn.id > _lastTurnOnOpen,
+                                );
+                              }
+                              final error = state.error;
+                              if (error == null) return const SizedBox.shrink();
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Semantics(
+                                    liveRegion: true,
+                                    child: Text(error),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => context
+                                        .read<AssistantBloc>()
+                                        .add(const RetryAssistant()),
+                                    child: const Text('Retry'),
+                                  ),
+                                  if (isLive)
+                                    TextButton(
+                                      onPressed: () =>
+                                          context.read<AssistantBloc>().add(
+                                            const RetryAssistant(offline: true),
+                                          ),
+                                      child: const Text('Try offline'),
+                                    ),
+                                ],
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
             const Divider(height: 1, indent: 16, endIndent: 16),
@@ -586,12 +653,122 @@ class _ComposerScrollBehavior extends MaterialScrollBehavior {
   );
 }
 
-class _TranscriptTurn extends StatelessWidget {
-  const _TranscriptTurn({required this.turn});
+class _ChatScrollPhysics extends ClampingScrollPhysics {
+  const _ChatScrollPhysics({required this.shouldFollow, super.parent});
+
+  final bool Function() shouldFollow;
+
+  @override
+  _ChatScrollPhysics applyTo(ScrollPhysics? ancestor) => _ChatScrollPhysics(
+    shouldFollow: shouldFollow,
+    parent: buildParent(ancestor),
+  );
+
+  @override
+  double adjustPositionForNewDimensions({
+    required ScrollMetrics oldPosition,
+    required ScrollMetrics newPosition,
+    required bool isScrolling,
+    required double velocity,
+  }) {
+    // Anchor during layout rather than jumping after every new line paints.
+    if (shouldFollow() &&
+        !isScrolling &&
+        oldPosition.extentAfter < 2 &&
+        newPosition.maxScrollExtent > oldPosition.maxScrollExtent) {
+      return newPosition.maxScrollExtent;
+    }
+    return super.adjustPositionForNewDimensions(
+      oldPosition: oldPosition,
+      newPosition: newPosition,
+      isScrolling: isScrolling,
+      velocity: velocity,
+    );
+  }
+}
+
+class _TranscriptTurn extends StatefulWidget {
+  const _TranscriptTurn({
+    super.key,
+    required this.turn,
+    required this.waiting,
+    required this.animate,
+  });
+
   final ChatTurn turn;
+  final bool waiting;
+  final bool animate;
+
+  @override
+  State<_TranscriptTurn> createState() => _TranscriptTurnState();
+}
+
+class _TranscriptTurnState extends State<_TranscriptTurn>
+    with AutomaticKeepAliveClientMixin {
+  Timer? _typing;
+  List<String> _characters = const [];
+  int _visible = 0;
+  bool _reduceMotion = false;
+
+  bool get _isTyping => _visible < _characters.length;
+
+  @override
+  bool get wantKeepAlive => _isTyping;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = prefersReducedMotion(context);
+    _updateAnswer();
+  }
+
+  @override
+  void didUpdateWidget(covariant _TranscriptTurn oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.turn.parts != widget.turn.parts ||
+        oldWidget.animate != widget.animate) {
+      _updateAnswer();
+    }
+  }
+
+  void _updateAnswer() {
+    _typing?.cancel();
+    _characters = widget.turn.parts
+        .map((part) => part.text)
+        .join('\n\n')
+        .characters
+        .toList(growable: false);
+    _visible = !_reduceMotion && widget.animate
+        ? math.min(_visible, _characters.length)
+        : _characters.length;
+    if (_isTyping) {
+      final batchSize = math.max(
+        6,
+        ((_characters.length - _visible) / 24).ceil(),
+      );
+      _typing = Timer.periodic(const Duration(milliseconds: 24), (timer) {
+        setState(() {
+          _visible = math.min(_visible + batchSize, _characters.length);
+        });
+        if (!_isTyping) {
+          timer.cancel();
+          updateKeepAlive();
+        }
+      });
+    }
+    updateKeepAlive();
+  }
+
+  @override
+  void dispose() {
+    _typing?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
+    final turn = widget.turn;
     final colors = Theme.of(context).colorScheme;
     final sources = turn.parts
         .map((part) => part.sourceId)
@@ -615,20 +792,46 @@ class _TranscriptTurn extends StatelessWidget {
               ),
             ),
           ),
-          if (turn.parts.isNotEmpty)
+          if (widget.waiting || turn.parts.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: Text(
-                turn.offline ? 'Saro · Offline answer' : 'Saro',
-                style: Theme.of(context).textTheme.labelLarge,
+              child: Row(
+                children: [
+                  Semantics(
+                    image: true,
+                    label: 'Saro',
+                    child: const CircleAvatar(
+                      radius: 13,
+                      foregroundImage: AssetImage(
+                        'assets/agent_logo_button.png',
+                      ),
+                    ),
+                  ),
+                  if (turn.offline && !widget.waiting) ...[
+                    const SizedBox(width: 8),
+                    Text(
+                      'Offline answer',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                  ],
+                ],
               ),
             ),
-          for (final part in turn.parts)
+          if (widget.waiting) const _AnswerShimmer(),
+          if (_characters.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 9),
-              child: SelectableText(part.text),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 34),
+                child: Align(
+                  alignment: AlignmentDirectional.topStart,
+                  child: _isTyping
+                      ? Text(_characters.take(_visible).join())
+                      : SelectableText(_characters.join()),
+                ),
+              ),
             ),
-          if (turn.completed)
+          if (turn.completed && !_isTyping)
             Align(
               alignment: Alignment.centerLeft,
               child: _CopyAnswer(
@@ -636,7 +839,7 @@ class _TranscriptTurn extends StatelessWidget {
                 text: turn.parts.map((part) => part.text).join('\n\n'),
               ),
             ),
-          if (sources.isNotEmpty)
+          if (turn.completed && !_isTyping && sources.isNotEmpty)
             Wrap(
               children: [
                 if (sources.contains('contact')) ...[
@@ -675,6 +878,92 @@ class _TranscriptTurn extends StatelessWidget {
               ],
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _AnswerShimmer extends StatefulWidget {
+  const _AnswerShimmer();
+
+  @override
+  State<_AnswerShimmer> createState() => _AnswerShimmerState();
+}
+
+class _AnswerShimmerState extends State<_AnswerShimmer>
+    with SingleTickerProviderStateMixin {
+  late final _sweep = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (prefersReducedMotion(context)) {
+      _sweep.reset();
+    } else if (!_sweep.isAnimating) {
+      _sweep.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _sweep.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final lines = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        for (final fraction in [0.76, 0.55])
+          FractionallySizedBox(
+            widthFactor: fraction,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(5),
+              ),
+              child: const SizedBox(height: 9),
+            ),
+          ),
+      ],
+    );
+    return Semantics(
+      liveRegion: true,
+      label: 'Preparing an answer',
+      child: Padding(
+        padding: const EdgeInsets.only(top: 11, bottom: 6),
+        child: prefersReducedMotion(context)
+            ? lines
+            : AnimatedBuilder(
+                animation: _sweep,
+                child: lines,
+                builder: (context, child) {
+                  final center = _sweep.value * 4 - 2;
+                  return ShaderMask(
+                    blendMode: BlendMode.srcIn,
+                    shaderCallback: (bounds) => LinearGradient(
+                      begin: Alignment(center - 1, 0),
+                      end: Alignment(center + 1, 0),
+                      colors: [
+                        colors.surfaceContainerHighest,
+                        Color.lerp(
+                          colors.surfaceContainerHighest,
+                          colors.primary,
+                          0.38,
+                        )!,
+                        colors.surfaceContainerHighest,
+                      ],
+                    ).createShader(bounds),
+                    child: child,
+                  );
+                },
+              ),
       ),
     );
   }
