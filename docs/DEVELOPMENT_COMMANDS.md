@@ -167,11 +167,19 @@ Preview channels have a different origin. Add that exact origin to the Worker `A
 
 ## 11. Firebase production deployment
 
-Run from the repository root after a successful production build in `build/web`:
+Run these commands from the repository root to build the AI-enabled Wasm release with the contact form enabled, then deploy `build/web` to production Hosting:
 
 ```powershell
-firebase.cmd deploy --only hosting --project saranportfolio1924
+flutter build web --wasm --release `
+  --dart-define=ASSISTANT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/assistant `
+  --dart-define=CONTACT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/contact
+
+firebase.cmd deploy --only hosting --project saranportfolio1924 --non-interactive
 ```
+
+`--non-interactive` prevents Firebase CLI from waiting for interactive prompts. If input is required, the command errors instead of waiting. It does not automatically answer yes or bypass authentication/permissions; log in beforehand. Omit this flag when you want to answer prompts manually.
+
+This deploys production Hosting only. It does not merge Git branches; continue working on `feature/saro-assistant` without merging into `main`.
 
 Production URL:
 
