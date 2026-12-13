@@ -106,6 +106,18 @@ flutter run -d <ANDROID_DEVICE_ID> `
   --dart-define=CONTACT_ENDPOINT=https://saran-portfolio-assistant.saranmk8.workers.dev/contact
 ```
 
+### Workaround for a locked Gradle cache on Windows
+
+If an Android build fails because an editor Java/Gradle helper has locked a JAR in the default Gradle cache, use the separate cache prepared during the successful APK build. Run this before the Android build command in the same PowerShell terminal:
+
+```powershell
+$env:GRADLE_USER_HOME = 'C:\Users\mksar\AppData\Local\Temp\vscode-agent-codex-sandbox-G2d8So\saro-apk-gradle'
+```
+
+This changes the Gradle cache location for this terminal and its child processes only; it does not change the project or the system-wide default. This is a machine-specific temporary folder, not a portable repository path. If temporary files are cleaned up, Gradle may need to download its distribution and dependencies again. No cache files or credentials should be committed.
+
+### Release APK
+
 Build a release APK:
 
 ```powershell
