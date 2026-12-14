@@ -70,6 +70,19 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(controller.offset, closeTo(0, 1));
+    controller.jumpTo(controller.position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(controller.offset, greaterThan(0));
+    await tester.tap(find.byTooltip('New conversation'));
+    await tester.pumpAndSettle();
+    expect(bloc.state.turns, isEmpty);
+    expect(controller.offset, closeTo(0, 1));
+    expect(find.text('Hi, I’m Saro.').hitTestable(), findsOneWidget);
+    controller.jumpTo(controller.position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('New conversation'));
+    await tester.pumpAndSettle();
+    expect(controller.offset, closeTo(0, 1));
   });
   setUp(() {
     final dispatcher =

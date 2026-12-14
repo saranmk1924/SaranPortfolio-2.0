@@ -338,6 +338,20 @@ class _AssistantDialogState extends State<_AssistantDialog> {
     _input.clear();
   }
 
+  void _newConversation() {
+    final bloc = context.read<AssistantBloc>();
+    _input.clear();
+    _followLatest = false;
+    bloc.add(const ResetAssistant());
+    // The suggestions reuse the transcript controller. Reset after their layout,
+    // rather than retaining/clamping the old transcript's bottom offset.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || bloc.state.turns.isNotEmpty) return;
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+      _followLatest = true;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -402,10 +416,7 @@ class _AssistantDialogState extends State<_AssistantDialog> {
                   ),
                   IconButton(
                     tooltip: 'New conversation',
-                    onPressed: () {
-                      _input.clear();
-                      context.read<AssistantBloc>().add(const ResetAssistant());
-                    },
+                    onPressed: _newConversation,
                     icon: const Icon(Icons.add_comment_outlined),
                   ),
                   IconButton(
