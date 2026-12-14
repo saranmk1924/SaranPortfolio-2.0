@@ -415,13 +415,15 @@ void main() {
 
     final teaser = find.text('Hi, I’m Saro!');
     expect(teaser, findsNothing);
-    await tester.pump(const Duration(seconds: 6));
+    await tester.pump(const Duration(seconds: 1));
+    expect(teaser, findsNothing);
+    await tester.pump(const Duration(seconds: 1));
     expect(teaser, findsOneWidget);
-    await tester.pump(const Duration(seconds: 7));
+    await tester.pump(const Duration(seconds: 9));
     expect(teaser, findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
     expect(teaser, findsNothing);
-    await tester.pump(const Duration(seconds: 52));
+    await tester.pump(const Duration(seconds: 50));
     expect(teaser, findsOneWidget);
 
     await tester.tap(find.byTooltip('Ask Saro'));

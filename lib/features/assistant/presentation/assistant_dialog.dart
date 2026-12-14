@@ -26,7 +26,7 @@ class AssistantLauncher extends StatefulWidget {
 
 class _AssistantLauncherState extends State<AssistantLauncher>
     with SingleTickerProviderStateMixin {
-  static const _teaserDuration = Duration(seconds: 8);
+  static const _teaserDuration = Duration(seconds: 10);
   static const _teaserInterval = Duration(minutes: 1);
 
   late final _orbit = AnimationController(
@@ -59,7 +59,7 @@ class _AssistantLauncherState extends State<AssistantLauncher>
       _showTeaser = false;
       if (routeVisible && !context.read<AssistantBloc>().hasOpenedChat) {
         _scheduleTeaser(
-          _hasShownTeaser ? _teaserInterval : const Duration(seconds: 6),
+          _hasShownTeaser ? _teaserInterval : const Duration(seconds: 2),
         );
       }
     }

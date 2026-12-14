@@ -17,6 +17,7 @@ class _ContactFormState extends State<ContactForm> {
   final _email = TextEditingController();
   final _subject = TextEditingController();
   final _message = TextEditingController();
+  String? _hoveredField;
 
   @override
   void dispose() {
@@ -152,27 +153,55 @@ class _ContactFormState extends State<ContactForm> {
     bool email = false,
     int lines = 1,
     String? autofill,
-  }) => TextFormField(
-    controller: controller,
-    enabled: enabled,
-    maxLength: length,
-    maxLines: lines,
-    keyboardType: email
-        ? TextInputType.emailAddress
-        : (lines > 1 ? TextInputType.multiline : TextInputType.text),
-    textInputAction: lines > 1 ? TextInputAction.newline : TextInputAction.next,
-    autofillHints: autofill == null ? null : [autofill],
-    validator: (value) => ContactLimits.validate(
-      value,
-      length,
-      email: email,
-      multiline: lines > 1,
-    ),
-    decoration: InputDecoration(
-      labelText: label,
-      alignLabelWithHint: lines > 1,
-      counterText: lines == 1 ? '' : null,
-      border: const OutlineInputBorder(),
-    ),
-  );
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    final errorColor = enabled && _hoveredField == label
+        ? Color.lerp(colors.error, colors.onSurface, 0.22)!
+        : colors.error;
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hoveredField = label),
+      onExit: (_) {
+        if (_hoveredField == label) setState(() => _hoveredField = null);
+      },
+      child: TextFormField(
+        controller: controller,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        enabled: enabled,
+        maxLength: length,
+        maxLines: lines,
+        keyboardType: email
+            ? TextInputType.emailAddress
+            : (lines > 1 ? TextInputType.multiline : TextInputType.text),
+        textInputAction: lines > 1
+            ? TextInputAction.newline
+            : TextInputAction.next,
+        autofillHints: autofill == null ? null : [autofill],
+        validator: (value) => ContactLimits.validate(
+          value,
+          length,
+          email: email,
+          multiline: lines > 1,
+        ),
+        decoration: InputDecoration(
+          labelText: '$label *',
+          labelStyle: WidgetStateTextStyle.resolveWith(
+            (states) => states.contains(WidgetState.error)
+                ? TextStyle(color: errorColor)
+                : const TextStyle(),
+          ),
+          errorStyle: TextStyle(color: errorColor),
+          alignLabelWithHint: lines > 1,
+          counterText: lines == 1 ? '' : null,
+          border: const OutlineInputBorder(),
+          errorBorder: OutlineInputBorder(
+            borderSide: BorderSide(color: errorColor),
+          ),
+          focusedErrorBorder: OutlineInputBorder(
+            borderSide: BorderSide(color: errorColor, width: 2),
+          ),
+        ),
+      ),
+    );
+  }
 }

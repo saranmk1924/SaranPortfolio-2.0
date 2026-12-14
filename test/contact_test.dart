@@ -166,6 +166,12 @@ void main() {
       expect(repository.keys, isEmpty);
 
       final inputs = find.byType(TextFormField);
+      for (final label in ['Name', 'Email', 'Subject', 'Message']) {
+        expect(find.text('$label *'), findsOneWidget);
+      }
+      await tester.enterText(inputs.at(1), 'invalid');
+      await tester.pump();
+      expect(find.text('Enter a valid email address.'), findsOneWidget);
       for (final (index, value) in [
         message.name,
         message.email,
@@ -174,6 +180,9 @@ void main() {
       ].indexed) {
         await tester.enterText(inputs.at(index), value);
       }
+      await tester.pump();
+      expect(find.text('Required'), findsNothing);
+      expect(find.text('Enter a valid email address.'), findsNothing);
       await tester.ensureVisible(submit);
       await tester.tap(submit);
       await tester.pump();
