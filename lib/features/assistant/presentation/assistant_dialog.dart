@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/motion_preferences.dart';
 import '../../../shared/content/portfolio_content.dart';
+import '../../../shared/network/connection_status.dart' as connection;
 import '../../../shared/widgets/copy_to_clipboard.dart';
 import '../../../shared/widgets/external_link.dart';
 import '../data/assistant_catalog.dart';
@@ -373,15 +374,46 @@ class _AssistantDialogState extends State<_AssistantDialog> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+            Container(
+              margin: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+              padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    colors.primary.withValues(alpha: 0.16),
+                    colors.tertiary.withValues(alpha: 0.08),
+                    colors.surfaceContainerLow,
+                  ],
+                ),
+                border: Border.all(
+                  color: colors.primary.withValues(alpha: 0.22),
+                ),
+              ),
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 18,
-                    backgroundColor: colors.surfaceContainerHighest,
-                    foregroundImage: const AssetImage(
-                      'assets/agent_logo_button.png',
+                  Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: colors.primary.withValues(alpha: 0.5),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: colors.primary.withValues(alpha: 0.15),
+                          blurRadius: 14,
+                        ),
+                      ],
+                    ),
+                    child: CircleAvatar(
+                      radius: 20,
+                      backgroundColor: colors.surfaceContainerHighest,
+                      foregroundImage: const AssetImage(
+                        'assets/agent_logo_button.png',
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -390,9 +422,20 @@ class _AssistantDialogState extends State<_AssistantDialog> {
                       container: true,
                       namesRoute: true,
                       headingLevel: 2,
-                      child: Text(
-                        'Saro',
-                        style: Theme.of(context).textTheme.titleLarge,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Saro',
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          Text(
+                            'Portfolio companion',
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(color: colors.onSurfaceVariant),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -431,10 +474,56 @@ class _AssistantDialogState extends State<_AssistantDialog> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Semantics(
                 container: true,
-                child: Text(
-                  isLive
-                      ? 'AI mode · Answers use verified portfolio facts'
-                      : 'Offline mode · Saved portfolio answers',
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: connection.connectionStatus,
+                  builder: (context, online, _) =>
+                      BlocBuilder<AssistantBloc, AssistantState>(
+                        builder: (context, state) {
+                          final savedAnswer =
+                              state.turns.isNotEmpty &&
+                              state.turns.last.offline;
+                          final offline = !isLive || savedAnswer || !online;
+                          final label = offline
+                              ? 'Offline mode · Saved portfolio answers'
+                              : state.error != null
+                              ? 'AI unavailable · Try again or use offline answers'
+                              : 'AI mode · Answers use verified portfolio facts';
+                          return Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.surfaceContainerHighest.withValues(
+                                alpha: 0.55,
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  offline
+                                      ? Icons.inventory_2_outlined
+                                      : state.error != null
+                                      ? Icons.cloud_off_outlined
+                                      : Icons.auto_awesome_outlined,
+                                  size: 16,
+                                  color: colors.primary,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    label,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
                 ),
               ),
             ),
@@ -452,7 +541,7 @@ class _AssistantDialogState extends State<_AssistantDialog> {
                   );
                 },
               ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 6),
             const Divider(height: 1, indent: 16, endIndent: 16),
             Expanded(
               child: Listener(
@@ -484,10 +573,9 @@ class _AssistantDialogState extends State<_AssistantDialog> {
                               physics: const ClampingScrollPhysics(),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
-                                vertical: 12,
+                                vertical: 8,
                               ),
                               children: [
-                                const SizedBox(height: 16),
                                 Text(
                                   'Hi, I’m Saro.',
                                   style: Theme.of(context)

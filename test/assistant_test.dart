@@ -16,8 +16,55 @@ import 'package:saran_portfolio/features/assistant/domain/assistant_repository.d
 import 'package:saran_portfolio/features/assistant/presentation/assistant_bloc.dart';
 import 'package:saran_portfolio/features/assistant/presentation/assistant_dialog.dart';
 import 'package:saran_portfolio/portfolio_app.dart';
+import 'package:saran_portfolio/shared/network/connection_status.dart';
 
 void main() {
+  testWidgets('mode label follows failure, offline choice, and live recovery', (
+    tester,
+  ) async {
+    final bloc = AssistantBloc(
+      _OnceFailingRepository(),
+      offlineRepository: const CuratedAssistantRepository(),
+    );
+    addTearDown(bloc.close);
+    await tester.pumpWidget(
+      BlocProvider.value(
+        value: bloc,
+        child: const MaterialApp(
+          home: Scaffold(floatingActionButton: AssistantLauncher()),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('Ask Saro'));
+    await tester.pumpAndSettle();
+    final status = connectionStatus as ValueNotifier<bool>;
+    addTearDown(() => status.value = true);
+    status.value = false;
+    await tester.pumpAndSettle();
+    expect(find.text('Offline mode · Saved portfolio answers'), findsOneWidget);
+    status.value = true;
+    await tester.pumpAndSettle();
+    expect(
+      find.text('AI mode · Answers use verified portfolio facts'),
+      findsOneWidget,
+    );
+    bloc.add(const AskAssistant('What are his skills?'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('AI unavailable · Try again or use offline answers'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Try offline'));
+    await tester.pumpAndSettle();
+    expect(find.text('Offline mode · Saved portfolio answers'), findsOneWidget);
+    bloc.add(const AskAssistant('What about BLoC?'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('AI mode · Answers use verified portfolio facts'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('mouse wheel can read older chat without bottom anchoring', (
     tester,
   ) async {

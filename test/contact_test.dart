@@ -18,6 +18,24 @@ const message = (
 );
 
 void main() {
+  test('offline submission fails before verification or delivery', () async {
+    final repository = WorkerContactRepository(
+      Uri.parse('https://worker.example.test/contact'),
+      isOnline: () => false,
+      createClient: () => throw StateError('Must not attempt delivery'),
+    );
+    await expectLater(
+      repository.send(message, 'offline-test'),
+      throwsA(
+        isA<ContactFailure>().having(
+          (failure) => failure.message,
+          'message',
+          contains('No internet connection'),
+        ),
+      ),
+    );
+  });
+
   test('accepted submission completes successfully', () async {
     final repository = WorkerContactRepository(
       Uri.parse('https://worker.example.test/contact'),

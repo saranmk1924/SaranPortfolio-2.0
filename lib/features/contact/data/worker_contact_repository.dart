@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart' show kIsWeb;
 
+import '../../../shared/network/connection_status.dart' as connection;
+
 import '../domain/contact_repository.dart';
 import '../../../shared/widgets/turnstile_stub.dart'
     if (dart.library.js_interop) '../../../shared/widgets/turnstile_web.dart'
@@ -16,10 +18,15 @@ class WorkerContactRepository implements ContactRepository {
   const WorkerContactRepository(
     this.endpoint, {
     this.createClient = http.Client.new,
+    this.isOnline = _browserOnline,
   });
 
   final Uri? endpoint;
   final http.Client Function() createClient;
+  final bool Function() isOnline;
+  static bool _browserOnline() => connection.isBrowserOnline;
+  static const _offline =
+      'No internet connection. Please reconnect and try again. Your message is still here.';
 
   @override
   bool get isConfigured => endpoint != null;
@@ -30,14 +37,15 @@ class WorkerContactRepository implements ContactRepository {
     if (url == null) {
       throw const ContactFailure('Email sending is not configured.');
     }
-    final client = createClient();
+    if (!isOnline()) throw const ContactFailure(_offline);
     final turnstileToken = await turnstile.getTurnstileToken();
+    if (!isOnline()) throw const ContactFailure(_offline);
     if (kIsWeb && (turnstileToken == null || turnstileToken.isEmpty)) {
-      client.close();
       throw const ContactFailure(
         'Security verification could not complete. Please allow the security check, disable blockers for this page, and retry.',
       );
     }
+    final client = createClient();
     try {
       final response = await client
           .post(
@@ -95,10 +103,12 @@ class WorkerContactRepository implements ContactRepository {
         );
       }
     } on TimeoutException {
+      if (!isOnline()) throw const ContactFailure(_offline);
       throw const ContactFailure(
         'Delivery could not be confirmed. Check your inbox before retrying to avoid a duplicate message.',
       );
     } on http.ClientException {
+      if (!isOnline()) throw const ContactFailure(_offline);
       throw const ContactFailure(
         'Connection interrupted. Delivery is unconfirmed; check before retrying to avoid a duplicate.',
       );

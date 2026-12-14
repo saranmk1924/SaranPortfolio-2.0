@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../domain/assistant_history.dart';
 import '../domain/assistant_repository.dart';
+import '../../../shared/network/connection_status.dart' as connection;
 
 const assistantQuestionLimit = 500;
 
@@ -130,6 +131,11 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
 
     update(busy: true);
     try {
+      if (repository.isLive && !connection.isBrowserOnline) {
+        throw const AssistantFailure(
+          'No internet connection. Please reconnect or try an offline answer.',
+        );
+      }
       await emit.onEach(
         repository.answer(question, history),
         onData: (part) {
