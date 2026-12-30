@@ -7,9 +7,6 @@ const suggestedQuestions = <String, List<String>>{
   'How is the Crypto Research App built?': ['crypto-research-app'],
   'What is his experience with BLoC?': ['bloc'],
   'Which backend technologies has he used?': ['backend'],
-  'What was Saran’s last drawn CTC?': ['last-ctc'],
-  'What is Saran’s expected CTC?': ['expected-ctc'],
-  'What is Saran’s notice period?': ['availability'],
   'How does Offline Notes synchronize?': ['offline-notes-app'],
   'What Flutter skills can Saran bring to a role?': ['skills', 'bloc'],
   'How can I contact Saran?': ['contact'],
@@ -33,7 +30,11 @@ String normalizeAssistantQuestion(String question) =>
     }
   }
   bool mentions(String phrase) => ' $question '.contains(' $phrase ');
+  // Treat private recruitment questions as undocumented, even if they name a project.
   if ([
+    'ctc',
+    'compensation',
+    'salary',
     'notice period',
     'join',
     'joiner',
@@ -42,19 +43,6 @@ String normalizeAssistantQuestion(String question) =>
     'available',
     'start immediately',
   ].any(mentions)) {
-    return matched(const ['availability']);
-  }
-  if (['ctc', 'compensation'].any(mentions)) {
-    return matched([
-      if (!mentions('expected')) 'last-ctc',
-      if (!mentions('last') && !mentions('previous') && !mentions('drawn'))
-        'expected-ctc',
-    ]);
-  }
-  if (mentions('expected salary')) return matched(const ['expected-ctc']);
-  if (mentions('last drawn salary')) return matched(const ['last-ctc']);
-  // Do not turn an undocumented qualification into a claim about that topic.
-  if (['salary'].any(mentions)) {
     return matched(const []);
   }
   if (['degree', 'education', 'college', 'school', 'cgpa'].any(mentions)) {
@@ -182,13 +170,6 @@ final assistantEvidence = <Evidence>[
     ],
   ),
   (id: 'education', title: 'Education', facts: educationFacts),
-  (id: 'last-ctc', title: 'Last drawn CTC', facts: [lastDrawnCtc]),
-  (id: 'expected-ctc', title: 'Expected CTC', facts: [expectedCtc]),
-  (
-    id: 'availability',
-    title: 'Joining availability',
-    facts: [joiningAvailability],
-  ),
   for (final project in professionalProjects)
     (
       id: 'professional-${normalizeAssistantQuestion(project.name).replaceAll(' ', '-')}',

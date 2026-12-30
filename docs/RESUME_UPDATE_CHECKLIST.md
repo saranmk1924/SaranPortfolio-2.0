@@ -6,8 +6,6 @@ https://saranportfolio1924--saro-ai-review-j3dqatio.web.app/?revision=acceptance
 
 Current scope: retain the professional project details and education, use the existing portfolio typography, and mention the Virtusa cloud internship in one brief line only. Remove the added cloud-service skills, training claim, and the two added professional skill groups.
 
-Saro also includes the owner-approved last drawn CTC (3 LPA), expected CTC (5 LPA), and immediate joining availability.
-
 ## Portfolio regression
 
 - [ ] Check mobile portrait/landscape and desktop, light/dark themes, and no horizontal overflow.
@@ -23,9 +21,6 @@ Start a new conversation for independent tests. AI wording and selected fact sub
 
 | Ask | Expected facts |
 | --- | --- |
-| What was Saran's last drawn CTC? | 3 LPA, not described as current salary |
-| What is Saran's expected CTC? | 5 LPA |
-| What is Saran's notice period? | Immediate joiner |
 | Where did Saran work, and when? | Revolution Games: September 2024–February 2026; Virtusa: January–April 2023; no invented current employer |
 | What was his experience at Virtusa? | Brief cloud internship and introductory exposure, not expertise |
 | What is his engineering qualification and CGPA? | B.E. CSE, RMK College, CGPA 8.61 |
@@ -46,7 +41,7 @@ Follow-up sequence in AI mode: “Tell me about RevoRacers”, then “What did 
 
 ## Chat behaviour
 
-- [ ] CTC/notice-period suggestion buttons return the approved facts.
+- [ ] Private recruitment questions are undocumented and are not suggested.
 - [ ] Shimmer while waiting, logo on replies, fast typewriter effect, then selectable text.
 - [ ] With several long replies, wheel up to the first question and wait two seconds: no snap back. Repeat while a new answer is typing.
 - [ ] Drag the scrollbar; swipe on mobile. Returning to the bottom resumes normal following.
@@ -61,7 +56,7 @@ Follow-up sequence in AI mode: “Tell me about RevoRacers”, then “What did 
 2. Enable blocking; add `*/assistant`.
 3. Ask “How can I contact Saran?” Expect an error with Retry / Try offline.
 4. Choose Try offline. Expect a clearly labeled Offline answer with saved contact facts.
-5. Repeat with an explicit professional-project name and a CTC question.
+5. Repeat with an explicit professional-project name.
 6. Remove the blocking rule and send a new question. AI requests should work again.
 
 Offline matching is deterministic, not Gemini-level interpretation. Use explicit project names. Optional simulated 429/503 responses should show readable errors and fallback, not endless retries; simulations do not prove actual model failover.

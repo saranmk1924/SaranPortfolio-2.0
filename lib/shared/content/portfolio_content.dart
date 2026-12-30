@@ -56,11 +56,6 @@ const educationFacts = [
   'Class 10, Sri Ram Dayal Khemka Vivekananda Vidyalaya Junior College, Chennai; March 2016 – March 2017; CGPA 9.2.',
 ];
 
-const lastDrawnCtc = 'Saran’s last drawn CTC was ₹3 lakh per annum (3 LPA).';
-const expectedCtc = 'Saran’s expected CTC is ₹5 lakh per annum (5 LPA).';
-const joiningAvailability =
-    'Saran is an immediate joiner and is available to start immediately.';
-
 // Additive resume details. Existing project descriptions and personal projects stay intact.
 const professionalProjectDetails = <String, List<String>>{
   'RevoRacers': [

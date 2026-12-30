@@ -19,27 +19,6 @@
       ]
     },
     {
-      "id": "last-ctc",
-      "title": "Last drawn CTC",
-      "facts": [
-        "Saran’s last drawn CTC was ₹3 lakh per annum (3 LPA)."
-      ]
-    },
-    {
-      "id": "expected-ctc",
-      "title": "Expected CTC",
-      "facts": [
-        "Saran’s expected CTC is ₹5 lakh per annum (5 LPA)."
-      ]
-    },
-    {
-      "id": "availability",
-      "title": "Joining availability",
-      "facts": [
-        "Saran is an immediate joiner and is available to start immediately."
-      ]
-    },
-    {
       "id": "professional-revoracers",
       "title": "RevoRacers",
       "facts": [
@@ -194,15 +173,6 @@
     ],
     "Which backend technologies has he used?": [
       "backend"
-    ],
-    "What was Saran’s last drawn CTC?": [
-      "last-ctc"
-    ],
-    "What is Saran’s expected CTC?": [
-      "expected-ctc"
-    ],
-    "What is Saran’s notice period?": [
-      "availability"
     ],
     "How does Offline Notes synchronize?": [
       "offline-notes-app"
